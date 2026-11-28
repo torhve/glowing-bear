@@ -96,8 +96,11 @@ npm run tauri:dev             # Tauri desktop dev mode
 npm run tauri:build           # Tauri desktop production build
 ```
 
-gbtest is pinned to WeeChat 4.10.1 / relay API 0.6.0 — the contract the app was
-written against — so it cannot reveal a relay-side change. `wc5:start` runs a
+gbtest runs whatever `weechat-headless` is on PATH; the start script pins no
+binary. Probes record the WeeChat version they measured. A local gbtest run
+proves the 4.10 contract only when its recorded version says 4.10 — against a
+different binary it cannot reveal a relay-side change.
+`wc5:start` runs a
 second WeeChat 5 relay on port 9011 sharing gbtest's IRC server under the nick
 `testuser5`; `Weechat5Relay.test.ts` asserts the newer line shape against it. It
 is optional: with no WeeChat 5 binary (`GB_WEECHAT5_BIN`, or `weechat5-headless`
