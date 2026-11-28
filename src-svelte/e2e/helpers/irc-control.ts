@@ -23,8 +23,18 @@ function sendCommand(data: Record<string, unknown>): Promise<ControlResponse> {
         client.on('data', (chunk) => { buf += chunk.toString(); });
         client.on('end', () => {
             clearTimeout(timeout);
-            try { resolve(JSON.parse(buf)); }
-            catch { reject(new Error('Invalid response: ' + buf)); }
+            try {
+                const response = JSON.parse(buf);
+                // Fail the caller when the fixture rejects a command. A silent
+                // ok:false hides bad fixture state and turns it into a later
+                // missing-element timeout that blames the app.
+                if (response.ok === false) {
+                    reject(new Error(`fixture control command rejected (${String(data.cmd)}): ${String(response.error)}`));
+                    return;
+                }
+                resolve(response);
+            }
+            catch (err) { reject(err instanceof SyntaxError ? new Error('Invalid response: ' + buf) : err); }
         });
         client.on('error', (err) => { clearTimeout(timeout); reject(err); });
     });
@@ -71,6 +81,15 @@ export const irc = {
 
     setTopic: (channel: string, text: string) =>
         sendCommand({ cmd: 'topic', channel, text }),
+
+    /**
+     * Apply one signed batch of mode letters (e.g. '+nt' or '-nt') to a channel on
+     * the fixture server; the server rejects batches with spaces. It stores the
+     * modes — later joins get them in 324 — and broadcasts the MODE line to
+     * members, so an already-open buffer updates live.
+     */
+    setChannelModes: (channel: string, modes: string) =>
+        sendCommand({ cmd: 'mode', channel, modes }),
 
     raw: (raw: string) =>
         sendCommand({ cmd: 'raw', raw }),
