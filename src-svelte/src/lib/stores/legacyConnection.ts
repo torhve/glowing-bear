@@ -514,10 +514,20 @@ export async function connect(profile: ConnectionProfile) {
 
                 // WeeChat's counts are not authoritative until the baseline below lands,
                 // so real-time lines are not tallied locally while the phase is open.
-                // Get buffer info
+                // Get buffer info. `modes` is a buffer hdata variable from WeeChat
+                // 4.3; requesting a variable an older relay does not know is answered
+                // by skipping it (relay-weechat-msg.c var_type guard), but ask only
+                // where the handshake version proves it exists anyway.
+                const bufInfoKeys = ['local_variables,notify,number,full_name,short_name,title,hidden,type'];
+                {
+                    const v = get(weechatVersion);
+                    if (v.length >= 2 && (v[0]! > 4 || (v[0] === 4 && v[1]! >= 3))) {
+                        bufInfoKeys.push('modes');
+                    }
+                }
                 const bufInfoMsg = Protocol.formatHdata({
                     path: 'buffer:gui_buffers(*)',
-                    keys: ['local_variables,notify,number,full_name,short_name,title,hidden,type']
+                    keys: bufInfoKeys
                 });
                 const bufInfoResponse = await sendAsync(bufInfoMsg);
                 if (superseded()) throw new Error('connection superseded by a newer attempt');

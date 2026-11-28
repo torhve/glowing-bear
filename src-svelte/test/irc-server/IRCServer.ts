@@ -257,6 +257,9 @@ export class IRCServer {
                 );
                 if (chan.topic) this.sendToClient(clientId, N.rpl_topic(s, client.nick, ch, chan.topic));
                 else this.sendToClient(clientId, N.rpl_notopic(s, client.nick, ch));
+                // 324 after NAMES and TOPIC, as real servers order it: WeeChat only
+                // publishes channel modes on the buffer once the channel has nicks.
+                if (chan.modes) this.sendToClient(clientId, N.rpl_channelmodeis(s, client.nick, ch, chan.modes));
             }
 
             if (clientId !== this.botId) {
@@ -476,6 +479,30 @@ export class IRCServer {
             sendOk();
             return;
         }
+        case 'mode': {
+            if (!cmd.channel || cmd.modes === undefined) { sendErr('Missing channel or modes'); return; }
+            const chan = this.channels.get(cmd.channel.toLowerCase());
+            if (!chan) { sendErr('Channel not found'); return; }
+            // cmd.modes is one signed batch of letters, e.g. '+nt' or '-nt'. Store it
+            // so a later join answers with the same modes in 324, and broadcast the
+            // MODE line so clients already in the channel see it live.
+            const flag = cmd.modes[0];
+            // Reject anything but one batch: WeeChat reads `MODE #ch -nt -m` as `-nt`
+            // with the argument `-m`, so a second sign would silently under-apply.
+            if (flag !== '+' && flag !== '-') { sendErr('modes must start with + or -'); return; }
+            if (/\s/.test(cmd.modes)) { sendErr('modes must be one batch with no spaces'); return; }
+            const batch = cmd.modes.slice(1).split('');
+            const current = chan.modes.slice(1).split('');
+            const kept = flag === '-' ? current.filter((m) => !batch.includes(m)) : current;
+            if (flag === '+') {
+                for (const m of batch) if (!kept.includes(m)) kept.push(m);
+            }
+            chan.modes = kept.length ? '+' + kept.join('') : '';
+            const modeMsg = `:${this.opts.serverName} MODE ${cmd.channel} ${cmd.modes}\r\n`;
+            for (const mid of chan.members) this.sendToClient(mid, modeMsg);
+            sendOk();
+            return;
+        }
         case 'raw': {
             if (!cmd.raw) { sendErr('Missing raw data'); return; }
             const parts2 = cmd.raw.split(' ');
@@ -507,7 +534,7 @@ export class IRCServer {
         if (!client) return;
         const key = channelName.toLowerCase();
         let chan = this.channels.get(key);
-        if (!chan) { chan = { name: channelName, topic: '', members: new Set() }; this.channels.set(key, chan); }
+        if (!chan) { chan = { name: channelName, topic: '', modes: '', members: new Set() }; this.channels.set(key, chan); }
         chan.members.add(clientId);
         client.channels.add(channelName);
     }

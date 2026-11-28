@@ -7,10 +7,12 @@
 
   let {
     topic = [] as RichTextPart[],
+    modes = undefined,
     bufferName = ''
   }: {
     topic?: RichTextPart[];
     bufferName?: string;
+    modes?: string;
   } = $props();
 </script>
 
@@ -44,6 +46,12 @@
         </div>
       {:else}
         <p class="text-text-muted text-sm italic">No topic set</p>
+      {/if}
+      {#if modes}
+        <div class="mt-4 pt-3 border-t border-border flex items-baseline gap-2.5 text-sm" data-testid="topic-modal-modes">
+          <span class="text-[11px] uppercase tracking-wider text-text-muted">Modes</span>
+          <span class="font-mono text-text">{modes}</span>
+        </div>
       {/if}
     </div>
     <div class="topic-modal-footer px-6 py-4 border-t border-border flex justify-end">

@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-11-28T00:56:58.944Z",
+  "weechat": "4.10.4",
+  "steps": [
+    {
+      "name": "control-mode-+nt",
+      "data": {
+        "ok": true
+      }
+    },
+    {
+      "name": "api-snapshot",
+      "data": {
+        "modes": "+tn"
+      }
+    },
+    {
+      "name": "legacy-hdata-modes",
+      "data": {
+        "modes": "+tn"
+      }
+    },
+    {
+      "name": "legacy-signal-capture",
+      "data": {
+        "ids": [
+          "_buffer_line_added"
+        ],
+        "note": "ids seen after a live MODE on a synced legacy client; buffer_modes_changed absent"
+      }
+    },
+    {
+      "name": "api-snapshot-cleared",
+      "data": {
+        "modes": ""
+      }
+    }
+  ]
+}

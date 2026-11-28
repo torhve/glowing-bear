@@ -49,6 +49,10 @@ export function rpl_endofnames(server: string, nick: string, channel: string): s
     return fmt(server, 366, nick, channel, 'End of /NAMES list.');
 }
 
+export function rpl_channelmodeis(server: string, nick: string, channel: string, modes: string): string {
+    return fmt(server, 324, nick, channel, modes);
+}
+
 export function err_nomotd(server: string, nick: string): string {
     return fmt(server, 422, nick, 'MOTD File is missing');
 }

@@ -329,6 +329,10 @@ function handleBufferUpdate(
           ? parseRichText(message.title)
           : buffer.title;
     const number = message.number ?? buffer.number;
+    // `modes` arrives only in the connection-time buffer_info rows on WeeChat >= 4.3.
+    // Absent in a row means the server said nothing — keep the stored value.
+    const modes =
+      typeof message.modes === "string" ? message.modes : buffer.modes;
     const hidden =
       message.hidden !== undefined ? !!message.hidden : buffer.hidden;
 
@@ -365,6 +369,7 @@ function handleBufferUpdate(
         server,
         pinned,
         serverSortKey,
+        modes,
         notify,
     };
 }
@@ -977,6 +982,23 @@ export function handleBufferLocalvarChanged(message: ProtocolMessage) {
     if (!updated) return;
     // Use update() to merge with current store state, preventing overwrites
     // of concurrent changes from other handlers.
+    buffers.update((current) => ({ ...current, [bufferId]: updated }));
+}
+
+// ---- Buffer modes changed ----
+// Ready for the signal, not live on any relay today: WeeChat's legacy relay
+// does not forward `buffer_modes_changed` (measured on 4.10.4: a synced legacy
+// client gets `_buffer_line_added` for the MODE notice and nothing else, and
+// the relay's signal switch has no modes branch in 4.10.4 or current main).
+// If a future relay forwards it, this dispatch applies it; until then legacy
+// modes arrive only through the connection-time buffer_info hdata.
+export function handleBufferModesChanged(message: ProtocolMessage) {
+    const obj = message.objects[0]?.content[0];
+    if (!obj) return;
+    const bufferId = obj.pointers[0];
+    if (typeof obj.modes !== "string") return;
+    const updated = updateBuffer(bufferId, { modes: obj.modes });
+    if (!updated) return;
     buffers.update((current) => ({ ...current, [bufferId]: updated }));
 }
 
@@ -1785,6 +1807,7 @@ const eventHandlers: Record<string, (msg: ProtocolMessage) => void> = {
     _buffer_localvar_added: handleBufferLocalvarChanged,
     _buffer_localvar_removed: handleBufferLocalvarChanged,
     _buffer_localvar_changed: handleBufferLocalvarChanged,
+    _buffer_modes_changed: handleBufferModesChanged,
     _buffer_merged: handleBufferMergedOrUnmerged,
     _buffer_moved: handleBufferMoved,
     _buffer_unmerged: handleBufferMergedOrUnmerged,

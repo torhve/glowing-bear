@@ -12,6 +12,8 @@ export interface Channel {
   name: string;
   topic: string;
   members: Set<number>;
+  /** Channel mode string as sent in 324/MODE, e.g. "+nt". Empty means no modes. */
+  modes: string;
 }
 
 export interface ServerOpts {

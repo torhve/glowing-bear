@@ -51,6 +51,15 @@
   // mounted and retracts them on unmount; the caller never touches the DOM.
   let { onCommands = undefined }: { onCommands?: (commands: ChatScrollCommands | null) => void } = $props();
   let topicText = $derived(current?.title?.map(t => t.text).join('') || '');
+
+  // Modes badge: IRC channel buffers only, and only what WeeChat actually
+  // reported. Absent and "" both show nothing — unknown and server-says-none
+  // look alike on purpose (legacy relays before WeeChat 4.3 never report).
+  let modesBadge = $derived(
+    current && current.plugin === 'irc' && current.type === 'channel' && current.modes
+      ? current.modes
+      : '',
+  );
   // Bubble mode: enabled when setting is on AND buffer is a private chat type.
   // Only 'private' type buffers (DCC chats and IRC PMs) get bubbles;
   // server, channel, and other system buffers always use table layout.
@@ -416,6 +425,13 @@
       >
         <FileText size={14} class="text-text-muted mr-1 flex-shrink-0" />
         <span class="topic-channel-name text-text flex-shrink-0 whitespace-nowrap">{current.shortName}</span>
+        {#if modesBadge}
+          <span
+            class="topic-modes font-mono text-[11px] text-text-secondary ml-2 flex-shrink-0 max-w-40 truncate overflow-hidden whitespace-nowrap"
+            data-testid="topic-bar-modes"
+            title={modesBadge}
+          >{modesBadge}</span>
+        {/if}
         <span class="topic-separator text-text-muted mx-2 flex-shrink-0">-</span>
         <span class="topic-text text-text-secondary truncate overflow-hidden min-w-0">
           <LinkifiedText text={topicText} />
@@ -624,6 +640,7 @@
 <TopicModal
   topic={current?.title || []}
   bufferName={current?.shortName || current?.fullName || ''}
+  modes={modesBadge || undefined}
 />
 
 <style>

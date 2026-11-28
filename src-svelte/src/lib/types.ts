@@ -44,6 +44,8 @@ export interface BufferMessage {
     type: number;
     notify?: number;
     local_variables?: Record<string, string>;
+    /** Legacy hdata `modes` variable; absent on WeeChat < 4.3 (unknown). */
+    modes?: string;
 }
 
 // Buffer line message from protocol
@@ -180,6 +182,15 @@ export interface BufferPresentation {
     pinned: boolean;
     active: boolean;
     localVariables?: Record<string, string>;
+    /**
+     * IRC channel mode string as WeeChat reports it on the buffer (e.g. "+nt"),
+     * measured live: the API relay always carries `modes` ("" when the server
+     * never sent MODE); the legacy relay carries it only in the
+     * connection-time buffer_info hdata on WeeChat >= 4.3 —
+     * absent means unknown, and callers must treat absent and "" alike: show
+     * nothing. See api-dossier README buffer field inventory.
+     */
+    modes?: string;
 }
 
 export interface BufferData extends BufferPresentation {

@@ -331,6 +331,25 @@ same values, and the app copies them straight through (`createBuffer` takes
 - Live inventory also captured `buffer_localvar_removed`, `buffer_modes_changed`,
   `nicklist_nick_removing`, `nicklist_group_removing`.
 
+### Channel modes (live, `probes/probe-channel-modes.mjs`)
+
+- The fixture's `mode` control command announces `MODE #glowing-bear +nt`;
+  WeeChat then reports the channel buffer's `modes` as `"+tn"` — it stores
+  modes in its own canonical letter order, not the order the server sent.
+  The app displays what WeeChat reports, verbatim.
+- Clearing every mode reports `""`, never a bare `"+"`.
+- The legacy relay accepts an hdata request for the `modes` key on
+  `buffer:gui_buffers(*)` and answers the same string — but that
+  connection-time read is the ONLY path that delivers modes to a legacy
+  client: the `_buffer_opened` blob keys are fixed
+  (`id,number,full_name,short_name,nicklist,title,local_variables,prev_buffer,next_buffer`,
+  no `modes`), and the relay never forwards `buffer_modes_changed` — a synced
+  legacy client watching a live MODE sees `_buffer_line_added` only (measured
+  4.10.4; the signal switch in `relay-weechat-protocol.c` has no modes branch
+  on 4.10.4 or current main). Legacy modes therefore refresh only at
+  connect/reconnect.
+- Raw evidence: `raw/channel-modes.json`.
+
 ### Nicklist churn events (live, `probes/capture-nicklist-events.mjs`)
 
 - A part/join churn emits `nicklist_nick_removing` (body = the full nick

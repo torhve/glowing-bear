@@ -49,6 +49,7 @@ const ROW_FIELDS: Record<keyof BufferPresentation, true> = {
     pinned: true,
     active: true,
     localVariables: true,
+    modes: true,
 };
 
 const ROW_FIELD_KEYS = Object.keys(ROW_FIELDS) as (keyof BufferPresentation)[];
@@ -99,6 +100,7 @@ export function rowFor(buffer: BufferData): BufferPresentation {
         pinned: buffer.pinned,
         active: buffer.active,
         localVariables: buffer.localVariables,
+        modes: buffer.modes,
     };
 
     const previous = latestRowById.get(buffer.id);

@@ -237,6 +237,7 @@ function snapshotToBuffer(snap: BufferSnapshot): BufferData {
         local_variables: snap.localVariables,
     });
     buffer.apiBufferId = snap.id;
+    buffer.modes = snap.modes;
     if (snap.notify !== undefined) buffer.notify = snap.notify;
     buffer.clearEpoch = 0;
     applyServerReadMarker(buffer, snap.lastReadLineId);
@@ -275,6 +276,7 @@ function upsertBuffer(map: Record<string, BufferData>, snap: BufferSnapshot): Bu
     if (snap.localVariables.plugin) updated.plugin = snap.localVariables.plugin;
     if (snap.localVariables.server) updated.server = snap.localVariables.server;
     if (snap.notify !== undefined) updated.notify = snap.notify;
+    updated.modes = snap.modes;
     map[key] = updated;
     return updated;
 }
@@ -512,10 +514,7 @@ export function createApiStoreReducers(): ApiReducers {
                 const copy = { ...current, [key]: { ...buffer } };
                 upsertBuffer(copy, snap);
                 // Content/semantic type flips (buffer_type_changed, localvar
-                // edits) are applied by upsertBuffer from the snapshot.
-                // snap.modes is intentionally not stored: BufferData has no
-                // modes field, no consumer needs it, and localVariables must
-                // stay exactly what the server reports.
+                // edits) and modes are applied by upsertBuffer from the snapshot.
                 return copy;
             });
         },

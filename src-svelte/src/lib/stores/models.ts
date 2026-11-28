@@ -433,6 +433,7 @@ export function createBuffer(message: {
   hidden?: number;
   number?: number;
   type?: number;
+  modes?: string;
   notify?: number;
   local_variables?: Record<string, string>;
 }): BufferData {
@@ -488,6 +489,7 @@ export function createBuffer(message: {
         server,
         hideBufferLineTimes,
         pinned,
+        ...(typeof message.modes === "string" ? { modes: message.modes } : {}),
         active: false,
     };
 
