@@ -113,6 +113,10 @@
       enableQuickKeys: true,
       readlineBindings: false,
       savepassword: false,
+      // The stored password is the secret a reset must clear: updateSettings()
+      // merges, so a reset that omits this key leaves the old password in the
+      // gb-settings blob. Same clearing toggleSavePassword() already does.
+      password: '',
       autoconnect: false,
       showNicklist: true,
       stylizePrivateChats: false,
