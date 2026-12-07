@@ -251,4 +251,24 @@ describe('frame validation', () => {
         expect(validateErrorBody({ error: 'Buffer not found' }).value?.error).toBe('Buffer not found');
         expect(validateErrorBody({ message: 'no error key' }).value).toBeNull();
     });
+
+    it('clamps handshake iteration counts to the accepted PBKDF2 range', () => {
+        // The shared range, not just `>= 1`: the count bounds the work every
+        // derivation does, so the boundary refuses out-of-range counts before
+        // the session starts. The refusal does not exempt other algorithms —
+        // WeeChat always sends its configured count, in range or not.
+        const base = { password_hash_algo: 'pbkdf2+sha256', totp: false };
+        expect(validateHandshakeResponse({ ...base, password_hash_iterations: 1000 }).value?.password_hash_iterations).toBe(1000);
+        expect(validateHandshakeResponse({ ...base, password_hash_iterations: 10_000_000 }).value?.password_hash_iterations).toBe(10_000_000);
+        const below = validateHandshakeResponse({ ...base, password_hash_iterations: 999 });
+        expect(below.value).toBeNull();
+        expect(below.issues.join('; ')).toContain('password_hash_iterations');
+        const above = validateHandshakeResponse({ ...base, password_hash_iterations: 10_000_001 });
+        expect(above.value).toBeNull();
+        expect(above.issues.join('; ')).toContain('password_hash_iterations');
+        expect(validateHandshakeResponse({ ...base, password_hash_iterations: 1.5 }).value).toBeNull();
+        expect(validateHandshakeResponse({
+            password_hash_algo: 'plain', password_hash_iterations: 999, totp: false,
+        }).value).toBeNull();
+    });
 });

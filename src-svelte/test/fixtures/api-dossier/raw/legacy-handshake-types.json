@@ -1,0 +1,32 @@
+{
+  "url": "ws://localhost:9001/weechat",
+  "capturedAt": "2026-12-07T11:26:33.821Z",
+  "note": "Legacy handshake htb: the JS type of every value the relay sent, plus the raw head hex (htb type bytes follow the NULL id marker at offset 9). password_hash_iterations arrives string-typed; the REST API sends the same field as a JSON number (frames/probe-auth.jsonl).",
+  "rawHeadHex": "000000cf00ffffffff687462737472737472000000060000",
+  "handshakeValueTypes": {
+    "password_hash_algo": {
+      "jsType": "string",
+      "value": "pbkdf2+sha256"
+    },
+    "password_hash_iterations": {
+      "jsType": "string",
+      "value": "100000"
+    },
+    "nonce": {
+      "jsType": "string",
+      "value": "B78533149AEB493F0F5020463C8AB861"
+    },
+    "totp": {
+      "jsType": "string",
+      "value": "off"
+    },
+    "compression": {
+      "jsType": "string",
+      "value": "off"
+    },
+    "escape_commands": {
+      "jsType": "string",
+      "value": "off"
+    }
+  }
+}

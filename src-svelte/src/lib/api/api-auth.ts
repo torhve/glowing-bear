@@ -18,6 +18,7 @@
 
 import type { HashAlgorithm } from '#lib/weechat-rest-types.ts';
 import { sha256, pbkdf2, toHexString } from '#lib/utils/crypto.ts';
+import { isValidIterationCount } from '#lib/utils/pbkdf2Iterations.ts';
 
 export interface NegotiatedAuth {
     algo: HashAlgorithm;
@@ -102,6 +103,12 @@ export async function generateCredential(
     }
 
     if (algo === 'pbkdf2+sha256' || algo === 'pbkdf2+sha512') {
+        // The count bounds the work every derivation does; checking it here
+        // puts the Web Crypto and the synchronous path on one range, and a
+        // caller outside the handshake flow cannot demand unbounded work.
+        if (!isValidIterationCount(iterations)) {
+            throw new Error(`Invalid PBKDF2 iteration count: ${iterations}`);
+        }
         const sub = algo === 'pbkdf2+sha256' ? 'sha256' : 'sha512';
         const salt = UTF8.encode(ts);
         if (hasSubtleCrypto()) {
@@ -111,9 +118,6 @@ export async function generateCredential(
         // Fallback path: pure-JS PBKDF2-SHA256 only (matches advertised list).
         if (sub !== 'sha256') {
             throw new Error(`Algorithm ${algo} requires Web Crypto in this browser`);
-        }
-        if (!Number.isInteger(iterations) || iterations < 1) {
-            throw new Error(`Invalid PBKDF2 iteration count: ${iterations}`);
         }
         const dk = pbkdf2(UTF8.encode(password), salt, iterations, 32);
         return `hash:${algo}:${ts}:${iterations}:${toHexString(dk)}`;

@@ -38,6 +38,8 @@ form; this directory keeps the reproducible evidence.
                                           # fixture first, it owns that port)
    node probes/probe-legacy-buffer-fields.mjs  # legacy hdata: what full_name / short_name /
                                           # plugin actually say (gbtest legacy relay, port 9001)
+   node probes/probe-legacy-handshake-types.mjs # legacy handshake htb: JS type of every value
+                                          # (iterations is string-typed; gbtest legacy relay, 9001)
    node probes/probe-completion-shapes.mjs  # one nick completion, two answer shapes by word position
    node probes/probe-endpoint-matrix.mjs 9010   # every endpoint the transport uses,
                                           # diff 4.10.1 vs 5.0 (also 9011)
@@ -459,6 +461,16 @@ shared gbtest fixture):
 
 - `/api/input` with omitted buffer fields executes on the **main buffer** (204, no
   hint) — always send `buffer_id`.
+
+### Handshake value types on the legacy relay (live, `probes/probe-legacy-handshake-types.mjs` → `raw/legacy-handshake-types.json`)
+
+The legacy handshake reply is one htb whose `typeKeys` and `typeValues` are both
+`str` (raw head hex: `...ffffffff 687462 737472 737472 00000006` — NULL id marker,
+`htb`, `str`, `str`, count 6). Every value arrives as a JS string, including
+`password_hash_iterations: "100000"`. The REST API sends the same field as a JSON
+number (`frames/probe-auth.jsonl`: `"password_hash_iterations":100000`). A clamp
+that checks `Number.isInteger` must therefore convert the legacy value first —
+`Number.isInteger("100000")` is `false` — or it rejects every real legacy relay.
 
 ### Relay lifecycle events (live, `probes/probe-quit-event.mjs` → `raw/quit-event.json`)
 

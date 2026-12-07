@@ -30,6 +30,7 @@ import {
     asReadLineId,
     NO_READ_LINE,
 } from '#lib/api/api-ids.ts';
+import { isValidIterationCount, PBKDF2_ITERATIONS_MIN, PBKDF2_ITERATIONS_MAX } from '#lib/utils/pbkdf2Iterations.ts';
 
 export interface Validated<T> {
     value: T | null;
@@ -185,8 +186,11 @@ export function validateHandshakeResponse(raw: unknown): Validated<HandshakeResp
         issues.push('password_hash_algo: expected string or null');
     }
     const iterations = reqNumber(raw, 'password_hash_iterations', issues);
-    if (iterations !== undefined && (!Number.isInteger(iterations) || iterations < 1)) {
-        issues.push(`password_hash_iterations: invalid count ${iterations}`);
+    // The shared PBKDF2 range, not just `>= 1`: the count bounds the work
+    // every derivation does, and a relay demanding more than the ceiling or
+    // fewer than the floor is refused here, before the session starts.
+    if (iterations !== undefined && !isValidIterationCount(iterations)) {
+        issues.push(`password_hash_iterations: invalid count ${iterations}; the accepted range is ${PBKDF2_ITERATIONS_MIN}-${PBKDF2_ITERATIONS_MAX}`);
     }
     const totp = reqBoolean(raw, 'totp', issues);
     if (iterations === undefined || totp === undefined || issues.length) return fail(issues);

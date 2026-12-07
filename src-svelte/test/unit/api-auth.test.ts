@@ -85,6 +85,19 @@ describe('api-auth credentials', () => {
             Object.defineProperty(globalThis.crypto, 'subtle', { value: subtle, configurable: true });
         }
     });
+
+    it('rejects PBKDF2 iteration counts outside the accepted range before deriving', async () => {
+        // The check sits at the top of the PBKDF2 branch, so the Web Crypto
+        // path and the synchronous path see the same range.
+        await expect(generateCredential('pbkdf2+sha256', 'hunter2', 999, TS)).rejects.toThrow(/iteration/);
+        await expect(generateCredential('pbkdf2+sha512', 'hunter2', 10_000_001, TS)).rejects.toThrow(/iteration/);
+    });
+
+    it('accepts the floor iteration count for pbkdf2', async () => {
+        // 1000 iterations derive fast enough for a unit test.
+        const cred = await generateCredential('pbkdf2+sha256', 'hunter2', 1000, TS);
+        expect(cred).toContain(`:${TS}:1000:`);
+    });
 });
 
 describe('transport encodings', () => {

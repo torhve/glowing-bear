@@ -7,6 +7,7 @@ import { addToast, removeToast, clearToasts, toastStore } from '#lib/toast.ts';
 
 import { Protocol } from '#lib/weechat.ts';
 import { sha256, pbkdf2 as nativePbkdf2, toHexString } from '#lib/utils/crypto.ts';
+import { isValidIterationCount, PBKDF2_ITERATIONS_MIN, PBKDF2_ITERATIONS_MAX } from '#lib/utils/pbkdf2Iterations.ts';
 import type { BufferData, ProtocolMessage } from '#lib/types.ts';
 import {
     beginManualReconnect,
@@ -433,7 +434,22 @@ export async function connect(profile: ConnectionProfile) {
 
                 const passwordMethod = content?.password_hash_algo as string | undefined;
                 const nonce = hexStringToByte(content?.nonce as string || '');
-                const iterations = (content?.password_hash_iterations as number) || 0;
+                // The legacy htb type-encodes the count as a string on the wire
+                // (live probe recorded in api-dossier:
+                // `raw/legacy-handshake-types.json`), so convert before the
+                // range check. A missing field converts to NaN and fails the
+                // check below — an error, never the 0 that `|| 0` used to feed
+                // into crypto.
+                const iterations = Number(content?.password_hash_iterations);
+
+                // The count bounds the work every derivation does; check it here,
+                // before any algorithm branch or the TOTP prompt consumes it.
+                if (!isValidIterationCount(iterations)) {
+                    setErrors({ hashAlgorithmDisagree: true });
+                    reject(new Error(`Server sent an unusable password_hash_iterations (${String(content?.password_hash_iterations)}); the accepted range is ${PBKDF2_ITERATIONS_MIN}-${PBKDF2_ITERATIONS_MAX}`));
+                    if (ws) ws.close(CLOSE_NORMAL, 'Invalid iteration count');
+                    return;
+                }
 
                 // TOTP is in-band on the legacy protocol (init totp=...), so a
                 // browser CAN satisfy a TOTP-required relay — unlike the REST API
