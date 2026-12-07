@@ -24,7 +24,7 @@
  *     `BufferLineRow` hands TikTok a callback rather than a URL string and this
  *     path only ever receives strings.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { flushSync, mount, unmount, type Component } from 'svelte';
 import PluginEmbed from '#components/PluginEmbed.svelte';
 import { detectEmbedUrl } from '#lib/utils/urlEmbeds.ts';
@@ -167,4 +167,44 @@ describe('what each embeddable URL becomes', () => {
             expect(injected(target), `built for ${row.url}`).toBe(row.built);
         });
     }
+});
+
+// The TikTok frame is the one embed whose document is not assembled by the
+// table: BufferLineRow's callback fetches oembed HTML and puts it into a
+// srcdoc iframe with its own sandbox. This test drives that real callback —
+// the fetch mocked — and pins the containment that keeps the fetched HTML
+// away from the app's origin: allow-scripts without allow-same-origin. A
+// later edit that widens the sandbox fails here.
+describe('the TikTok frame sandbox', () => {
+    it('runs the fetched HTML without same-origin access', async () => {
+        const fetchMock = vi.fn(async () => ({
+            json: async () => ({ html: '<div>oembed html</div>' }),
+        }));
+        vi.stubGlobal('fetch', fetchMock);
+        try {
+            // The callback comes from the same builder the row uses, so the
+            // pin follows BufferLineRow's sandbox rather than a copy of it.
+            const { buildTikTokEmbedCallback } = await import('#lib/utils/tiktokEmbed.ts');
+            const target = render({
+                plugin: {
+                    name: 'TikTok',
+                    className: '',
+                    visible: true,
+                    nsfw: false,
+                    content: buildTikTokEmbedCallback('https://www.tiktok.com/@user/video/7123456789012345678'),
+                } satisfies PluginMetadata,
+            });
+            // The callback is async (fetch, then the frame), so the frame
+            // appears a few microtasks after mount, not synchronously.
+            await vi.waitFor(() => {
+                expect(target.querySelector('iframe'), 'the callback built a frame').not.toBeNull();
+            });
+            const frame = target.querySelector('iframe')!;
+            expect(fetchMock, 'the callback fetched the oembed').toHaveBeenCalled();
+            expect(frame.sandbox, 'scripts may run').toContain('allow-scripts');
+            expect(frame.sandbox, 'the frame must not reach the app origin').not.toContain('allow-same-origin');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
 });

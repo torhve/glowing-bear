@@ -11,6 +11,7 @@
   import { detectPrefixIcon, type PrefixIconType } from '#lib/utils/prefixIcons.ts';
   import { classifyMediaUrl } from '#lib/utils/mediaExtensions.ts';
   import { detectEmbedUrl } from '#lib/utils/urlEmbeds.ts';
+  import { buildTikTokEmbedCallback } from '#lib/utils/tiktokEmbed.ts';
   import { DEBUG_METADATA } from '#lib/debug.ts';
 
   let {
@@ -121,38 +122,9 @@
         const embedMatch = detectEmbedUrl(url);
         if (embedMatch) {
           name = embedMatch.name;
-          // TikTok embed requires async oembed fetch + document.write() script.
-          // Return a callback function so PluginEmbed can execute it lazily
-          // when the user clicks "Show".
           if (embedMatch.name === 'TikTok') {
-            content = function() {
-              const el = this.getElement();
-              if (!el) return;
-              // Fetch oembed HTML which contains the embed markup + script tag.
-              // The script uses document.write(), so we load everything inside
-              // a sandboxed srcdoc iframe for proper execution.
-              fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`)
-                .then((r) => r.json())
-                .then((data) => {
-                  const iframe = document.createElement('iframe');
-                  iframe.className = 'embed';
-                  iframe.width = '100%';
-                  iframe.height = '650px';
-                  iframe.frameBorder = '0';
-                  iframe.sandbox = 'allow-scripts allow-popups';
-                  // Combine the oembed HTML with the TikTok embed script.
-                  // Break up <script> to prevent Svelte parser confusion.
-                  iframe.srcdoc = data.html + `<scr` + `ipt src="https://www.tiktok.com/embed.js"></scr` + `ipt>`;
-
-                  el.innerHTML = '';
-                  el.appendChild(iframe);
-                })
-                .catch((e) => {
-                  console.error('[TikTok embed] fetch failed:', e);
-                });
-            };
-          }
-          else {
+            content = buildTikTokEmbedCallback(url);
+          } else {
             content = url;
           }
         }

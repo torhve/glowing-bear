@@ -3,7 +3,7 @@
   import { untrack } from 'svelte';
   import type { EmbedCallbackContext, PluginMetadata } from '#lib/types.ts';
   import { classifyMediaUrl } from '#lib/utils/mediaExtensions.ts';
-  import { buildEmbed, type EmbedRender } from '#lib/utils/urlEmbeds.ts';
+  import { buildEmbed, scriptFrameDoc, type EmbedRender } from '#lib/utils/urlEmbeds.ts';
   import Play from '@lucide/svelte/icons/play';
   import ImageIcon from '@lucide/svelte/icons/image';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
@@ -138,8 +138,10 @@
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
       iframe.allowFullscreen = true;
     }
-    if (render.srcdoc) {
-      iframe.srcdoc = render.srcdoc;
+    if (render.scriptSrc) {
+      // The document is assembled by scriptFrameDoc(), the one place frame
+      // documents are built; this component only assigns it.
+      iframe.srcdoc = scriptFrameDoc(render.scriptSrc);
     } else {
       iframe.src = render.src ?? '';
     }

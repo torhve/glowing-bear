@@ -18,6 +18,12 @@ export interface EmbedMatch {
  * Only the embed's identity is described here. How the element is assembled —
  * its class, its border, which permissions it is given — stays with the component
  * that builds it, because that is presentation, not what the embed is.
+ *
+ * No field of this interface is an HTML string. An entry that needs a `script`
+ * frame names a script URL (`scriptSrc`), and `scriptFrameDoc()` — the one place
+ * frame documents are assembled — turns it into the document. An entry that
+ * concatenated HTML into this type would reopen the class of bug the Gist entry
+ * once had, where a quote in the URL closed the attribute and started another.
  */
 export interface EmbedRender {
     kind: 'iframe' | 'img';
@@ -32,8 +38,12 @@ export interface EmbedRender {
      */
     frame?: 'player' | 'script' | 'plain';
     src?: string;
-    /** Set instead of `src` for the `script` frames. */
-    srcdoc?: string;
+    /**
+     * The script URL for a `script` frame. Set instead of `src`. The frame
+     * document is assembled from this URL by `scriptFrameDoc()`, never by the
+     * entry.
+     */
+    scriptSrc?: string;
     width?: string;
     height?: string;
     alt?: string;
@@ -65,10 +75,26 @@ function scriptFrame(scriptSrc: string): EmbedRender {
     return {
         kind: 'iframe',
         frame: 'script',
-        srcdoc: `<script src="${scriptSrc}"></script>`,
+        scriptSrc,
         width: '100%',
         height: '300px',
     };
+}
+
+/**
+ * The one place a frame document is assembled. A `script` frame is a document
+ * whose only content is one `<script src>` tag, and the URL is escaped into the
+ * attribute so a quote cannot close `src` and start another attribute — the
+ * Gist entry once let a quote through, and this is the barrier that holds for
+ * every entry, not just the two that exist today.
+ */
+export function scriptFrameDoc(scriptSrc: string): string {
+    const escaped = scriptSrc
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    return `<script src="${escaped}"></script>`;
 }
 
 /** Twitch's player wants to know which page is embedding it. */
@@ -104,11 +130,10 @@ const yrContentSegments: Record<string, string> = {
 };
 
 // GitHub Gist. The same pattern names the URL and picks the user and id out of
-// it, so test and render cannot disagree. scriptFrame() concatenates both groups
-// into a srcdoc `<script src="...">` and nothing escapes them, so their character
-// classes are the whole barrier: a GitHub username is alphanumeric plus hyphen, a
-// gist id is alphanumeric, and a quote in either group would close the src
-// attribute and start another one (onerror=) that the 404'd script fires.
+// it, so test and render cannot disagree. The character classes are the first
+// barrier — a GitHub username is alphanumeric plus hyphen, a gist id is
+// alphanumeric — and scriptFrameDoc() escapes whatever reaches it, so a future
+// entry that loosens these classes cannot reopen the attribute-injection bug.
 const gistUrlPattern = /gist\.github\.com\/([A-Za-z0-9-]+)\/([a-zA-Z0-9]+)/;
 
 const embedMatchers: UrlMatcher[] = [

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildEmbed, detectEmbedUrl } from '#lib/utils/urlEmbeds.ts';
+import { buildEmbed, detectEmbedUrl, scriptFrameDoc } from '#lib/utils/urlEmbeds.ts';
 
 describe('detectEmbedUrl', () => {
     it('detects YouTube watch URLs', () => {
@@ -207,5 +207,28 @@ describe('detectEmbedUrl', () => {
     it('returns null for non-URL text', () => {
         const result = detectEmbedUrl('just some text');
         expect(result).toBeNull();
+    });
+});
+describe('scriptFrameDoc', () => {
+    // scriptFrameDoc() is the one place a frame document is assembled. Every
+    // `script` frame's URL passes through it, and it escapes the attribute
+    // context so no entry can reopen the Gist bug — a quote closing src and
+    // starting another attribute — by loosening its own URL pattern.
+    it('builds the single script tag for a plain URL', () => {
+        expect(scriptFrameDoc('https://gist.github.com/torvid/1a2b3c4d5e6f.js'))
+            .toBe('<script src="https://gist.github.com/torvid/1a2b3c4d5e6f.js"></script>');
+    });
+
+    it('escapes a quote so it cannot close the src attribute', () => {
+        const doc = scriptFrameDoc('https://example.com/x"onerror="alert(1)".js');
+        expect(doc).not.toContain('"onerror');
+        expect(doc.match(/"/g)).toHaveLength(2); // only the two attribute quotes remain
+    });
+
+    it('escapes angle brackets and ampersands', () => {
+        const doc = scriptFrameDoc('https://example.com/<b>&c.js');
+        expect(doc).not.toContain('<b>');
+        expect(doc).toContain('&lt;b&gt;');
+        expect(doc).toContain('&amp;c.js');
     });
 });
