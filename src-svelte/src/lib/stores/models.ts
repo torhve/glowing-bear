@@ -608,11 +608,8 @@ export function createBufferLine(message: {
  * Weekday names for the day-change separator, indexed by Date.getDay().
  *
  * Hoisted because it was rebuilt on every separator, which is the only reason it
- * was worth noticing at all. The names are English while the date next to them is
- * formatted with `toLocaleDateString(undefined, …)`, so a non-English reader sees
- * "Monday (janvier 12, 2026)". That inconsistency is real and left alone here:
- * making the weekday follow the locale would change rendered text, which is a
- * decision rather than a cleanup.
+ * was worth noticing at all. Weekday and date are both fixed to en-US so the
+ * separator reads consistently regardless of the reader's locale.
  */
 const DATE_CHANGE_WEEKDAYS = [
     "Sunday",
@@ -698,11 +695,10 @@ export function injectDateChangeMessageIfNeeded(
 
     // Add day of week
     content += DATE_CHANGE_WEEKDAYS[newDay.getDay()] + " (";
-    content += newDay.toLocaleDateString(undefined, {
+    content += newDay.toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
     });
-
     if (newDay.getFullYear() !== oldDay.getFullYear()) {
         content += `, ${newDay.getFullYear()}`;
     }
