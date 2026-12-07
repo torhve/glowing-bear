@@ -33,7 +33,6 @@
   import CopyX from '@lucide/svelte/icons/copy-x';
   import Eye from '@lucide/svelte/icons/eye';
   import Volume2 from '@lucide/svelte/icons/volume-2';
-  import Sigma from '@lucide/svelte/icons/sigma';
   import Image from '@lucide/svelte/icons/image';
   import Lock from '@lucide/svelte/icons/lock';
   import LogIn from '@lucide/svelte/icons/log-in';
@@ -109,7 +108,6 @@
       orderbyserver: true,
       useFavico: true,
       soundnotification: true,
-      enableMathjax: false,
       enableQuickKeys: true,
       readlineBindings: false,
       savepassword: false,
@@ -369,10 +367,6 @@
       <section class="settings-section" data-settings-section="advanced">
         {@render sectionHeader('Advanced', Sliders)}
         <div class="space-y-2">
-          <ToggleOption id="enable-mathjax" name="enableMathjax" icon={Sigma} checked={$settings.enableMathjax}
-            onchange={() => updateSettings({ enableMathjax: !$settings.enableMathjax })}>
-            Enable LaTeX math rendering (KaTeX)
-          </ToggleOption>
 
           <div>
             <label for="imgur-token" class="block text-sm text-text-secondary mb-1 flex items-center gap-1"><Image size={14} class="shrink-0" />Imgur API Token</label>

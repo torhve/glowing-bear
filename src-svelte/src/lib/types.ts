@@ -344,7 +344,6 @@ export interface Settings {
     useFavico: boolean;
     soundnotification: boolean;
     notificationPermission: 'granted' | 'denied' | 'default';
-    enableMathjax: boolean;
     enableQuickKeys: boolean;
     showNicklist: boolean;
     showQuickKeys: boolean;

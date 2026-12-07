@@ -39,7 +39,6 @@ export const TEST_SETTINGS: Settings = {
     useFavico: true,
     soundnotification: true,
     notificationPermission: 'default',
-    enableMathjax: false,
     enableQuickKeys: true,
     showNicklist: true,
     showQuickKeys: false,

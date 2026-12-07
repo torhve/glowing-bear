@@ -252,29 +252,6 @@
     }
   });
 
-  $effect(() => {
-    if ($settings.enableMathjax) {
-      const linkId = 'katex-css';
-      if (!document.getElementById(linkId)) {
-        const link = document.createElement('link');
-        link.id = linkId;
-        link.rel = 'stylesheet';
-        link.href = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.5.1/katex.min.css';
-        document.head.appendChild(link);
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- KaTeX global on window
-      if (typeof (window as any).renderMathInElement === 'undefined') {
-        const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.5.1/katex.min.js';
-        script.onload = () => {
-          const autoRender = document.createElement('script');
-          autoRender.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.5.1/contrib/auto-render.min.js';
-          document.body.appendChild(autoRender);
-        };
-        document.body.appendChild(script);
-      }
-    }
-  });
 
   function handleQuickKeys(e: KeyboardEvent) {
     // Skip when focus is in an input field so Alt-combinations like Alt+7 (pipe on Norwegian layout) work for typing

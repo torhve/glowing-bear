@@ -27,7 +27,6 @@ export const settings = writable<Settings>({
     useFavico: true,
     soundnotification: true,
     notificationPermission: 'default',
-    enableMathjax: false,
     enableQuickKeys: true,
     showNicklist: true,
     showQuickKeys: false,

@@ -12,7 +12,7 @@
  *   - some rows carry a `data-testid` the E2E specs click through, the rest render none;
  *   - `savepassword` does not toggle like the others — turning it off also clears
  *     the stored password, so its change handler is a different function;
- *   - `protocol` is one of the 15 rows but is a `<select>`, not a checkbox.
+ *   - `protocol` is one of the 14 rows but is a `<select>`, not a checkbox.
  *   - `autoconnect` is only rendered while `savepassword` is on, so one row's very
  *     existence is conditional on another setting;
  *
@@ -63,7 +63,7 @@ const TESTID_BY_KEY: Record<string, string> = {
     warnDuplicateLinks: 'warn-duplicate-links',
 };
 
-/** The 14 checkbox rows that are always present: setting key and the `id` the label points at. */
+/** The 13 checkbox rows that are always present: setting key and the `id` the label points at. */
 const CHECKBOX_ROWS: Array<[keyof Settings, string]> = [
     ['showNicklist', 'show-nicklist'],
     ['noembed', 'noembed'],
@@ -77,7 +77,6 @@ const CHECKBOX_ROWS: Array<[keyof Settings, string]> = [
     ['warnDuplicateLinks', 'warn-duplicate-links'],
     ['useFavico', 'use-favico'],
     ['soundnotification', 'sound-notification'],
-    ['enableMathjax', 'enable-mathjax'],
     ['savepassword', 'save-password'],
 ];
 

@@ -63,7 +63,7 @@ vi.mock('#lib/stores/settings.ts', () => ({
                 iToken: '', iAlb: '', onlyUnread: false, noembed: false,
                 alwaysnicklist: false, orderbyserver: false,
                 readlineBindings: false, useFavico: true, soundnotification: false,
-                enableMathjax: false, enableQuickKeys: false, showNicklist: true,
+                enableQuickKeys: false, showNicklist: true,
                 showQuickKeys: false, showJumpKeys: false, highlightWords: '',
                 hotlistsync: true,
             });
