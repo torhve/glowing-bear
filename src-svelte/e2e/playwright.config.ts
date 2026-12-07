@@ -27,7 +27,6 @@ const UI_ONLY_SPECS = [
     'FocusReconnect',
     'FirstConnectRetry',
     'ErrorPage-unmatchedRoute',
-    'Hash-params',
     'HashAlgorithmMismatch',
     'Harness-connectionLifecycle',
     'HandshakeDeadline',

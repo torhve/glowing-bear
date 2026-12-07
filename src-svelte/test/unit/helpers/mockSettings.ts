@@ -58,8 +58,6 @@ export const TEST_SETTINGS: Settings = {
 export function mockSettings(overrides: Partial<Settings> = {}): {
     settings: { subscribe: (fn: (value: Settings) => void) => () => void };
     updateSettings: ReturnType<typeof vi.fn>;
-    hashSyncVersion: { subscribe: (fn: (value: number) => void) => () => void };
-    applyHashParams: ReturnType<typeof vi.fn>;
 } {
     let current: Settings = { ...TEST_SETTINGS, ...overrides };
     const listeners = new Set<(value: Settings) => void>();
@@ -80,9 +78,5 @@ export function mockSettings(overrides: Partial<Settings> = {}): {
     return {
         settings: { subscribe },
         updateSettings: vi.fn(updateSettings),
-        // The real module exports these two as well; a mock that omits them turns
-        // an unrelated import into `undefined is not a function`.
-        hashSyncVersion: { subscribe: (fn: (value: number) => void) => { fn(0); return () => {}; } },
-        applyHashParams: vi.fn(),
     };
 }

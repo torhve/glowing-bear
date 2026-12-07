@@ -1,9 +1,8 @@
 <script lang="ts">
   import { get } from 'svelte/store';
-  import { untrack } from 'svelte';
   import { connect, pendingRetry } from '#lib/stores/connectionManager.ts';
   import { connectionState, setConnectionStatus, setErrors, clearErrors } from '#lib/stores/connectionStore.ts';
-  import { settings, updateSettings, hashSyncVersion } from '#lib/stores/settings.ts';
+  import { settings, updateSettings } from '#lib/stores/settings.ts';
   import { addToast } from '#lib/toast.ts';
   import { isWindowsTauri } from '#lib/tauriWindow.ts';
 
@@ -50,22 +49,6 @@
   let savepassword = $state(savedSettings.savepassword || false);
   let autoconnect = $state(savedSettings.autoconnect || false);
   let shakePassword = $state(false);
-
-  // Sync form fields when hash params change the settings store.
-  // $hashSyncVersion is the sole reactive dependency — the effect re-runs only
-  // when hash params are applied. Uses untrack() for settings reads to prevent
-  // the effect from re-running on user typing (which also updates $settings).
-  $effect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    $hashSyncVersion;
-    const s = untrack(() => get(settings));
-    hostField = s.hostField;
-    port = s.port;
-    password = s.password;
-    tls = s.tls;
-    savepassword = s.savepassword;
-    autoconnect = s.autoconnect;
-  });
 
   // Autoconnect is handled by +page.svelte's tryAutoConnect(). The ConnectionForm
   // only handles explicit user-initiated connections via handleConnect().

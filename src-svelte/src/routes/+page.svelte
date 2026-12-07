@@ -13,7 +13,7 @@
   import Toast from '#components/Toast.svelte';
   import ContentSearchModal from '#components/ContentSearchModal.svelte';
   import X from '@lucide/svelte/icons/x';
-  import { settings, updateSettings, applyHashParams } from '#lib/stores/settings.ts';
+  import { settings, updateSettings } from '#lib/stores/settings.ts';
   import { applyConfiguredTheme, startThemeFollow, themeSlotsKey, themeStore } from '#lib/stores/theme.ts';
   import { get } from 'svelte/store';
   import { connected, buffers, currentBuffer, activeBufferId, activeBufferChanged, clearAllUnread, previousBufferId, wconfig, checkAndNavigatePendingNotificationBuffer, historyGateAction } from '#lib/stores/models.ts';
@@ -96,9 +96,6 @@
     }
   }
 
-  // Apply hash params synchronously before any component effects run
-  applyHashParams();
-
   // Issue #13: settings holds one palette per OS scheme and the OS picks which one is
   // on screen. This is the only writer of the applied palette, so a slot edit, a
   // settings reset and an OS flip all reach the document through the same code.
@@ -125,16 +122,10 @@
     document.body.setAttribute('data-app-ready', 'true');
     void showWindow();
 
-    // Re-apply hash params when URL fragment changes (e.g. user modifies bookmark)
-    window.onhashchange = () => {
-      applyHashParams();
-    };
-
     return () => {
       cleanupTouchGestures();
       cleanupFocusReconnect();
       onDisconnect();
-      window.onhashchange = null;
     };
   });
 
