@@ -9,7 +9,8 @@
 #   - In globset, `*` does NOT cross `/`, so nested paths need `**`.
 #   - Rules are applied in file order and later matches overwrite earlier ones,
 #     so the catch-all floor goes first and the specific overrides follow.
-
+#   - A security header rule must sit AFTER the Cache-Control rules: a later
+#     rule overwrites the headers an earlier rule set for the same source.
 [general]
 # Root is intentionally NOT set here: a `root` in this file overrides the
 # SERVER_ROOT env var that the Dockerfile and docker-compose.yml document as
@@ -53,3 +54,13 @@ headers = { "Cache-Control" = "no-cache" }
 [[advanced.headers]]
 source = "/_app/immutable/**"
 headers = { "Cache-Control" = "public, max-age=31536000, immutable" }
+# 3. Security headers. This rule must stay after the Cache-Control rules:
+#    later rules overwrite the headers an earlier rule set for the same
+#    source, so a security rule placed earlier would be lost on every path.
+#    frame-ancestors 'none' stops the app being framed by another origin —
+#    the delivery route item 1's attack needed is gone with the hash
+#    feature, but framing is cheap to refuse. Referrer-Policy keeps the
+#    relay address out of third-party referrers.
+[[advanced.headers]]
+source = "/**"
+headers = { "Referrer-Policy" = "strict-origin-when-cross-origin", "Content-Security-Policy" = "frame-ancestors 'none'" }

@@ -38,6 +38,33 @@ export default defineConfig({
     plugins: [
         sveltekit({
             preprocess: vitePreprocess(),
+            csp: {
+                // The app loads no inline scripts of its own, so script-src is
+                // 'self' and Kit's generated startup script gets a hash from
+                // the prerendered pages. style-src keeps 'unsafe-inline'
+                // because the app sets inline style attributes (position,
+                // font size, CSS variables) throughout. connect-src must stay
+                // open: the relay address is operator-supplied over ws, wss,
+                // http or https. frame-src stays open because the embed table
+                // frames third-party players. This is the backstop the triage
+                // asked for beside items 1-3: it stops an injected script from
+                // running even if one ever reaches the page.
+                mode: 'auto',
+                directives: {
+                    'default-src': ["'self'"],
+                    'script-src': ["'self'"],
+                    'style-src': ["'self'", "'unsafe-inline'"],
+                    'img-src': ["'self'", 'data:', 'blob:'],
+                    'connect-src': ["'self'", 'ws:', 'wss:', 'http:', 'https:'],
+                    'font-src': ["'self'", 'data:'],
+                    'frame-src': ['*'],
+                    'worker-src': ["'self'"],
+                    'object-src': ["'none'"],
+                    'base-uri': ["'self'"],
+                    'form-action': ["'self'"],
+                    'frame-ancestors': ["'none'"],
+                },
+            },
             paths: { base: kitBase() },
             adapter: adapter({
                 pages: 'build',
