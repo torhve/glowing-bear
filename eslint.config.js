@@ -54,6 +54,58 @@ export default ts.config(
     },
   },
   {
+    // A frame document is assembled in one place only: scriptFrameDoc() in
+    // lib/utils/urlEmbeds.ts. The TikTok callback in lib/utils/tiktokEmbed.ts is
+    // the one exception, and its sandbox is pinned by a test. PluginEmbed only
+    // assigns what scriptFrameDoc() returns. Everywhere else, assembling a frame
+    // document or interpolating a variable into innerHTML is the bug this rule
+    // exists to stop. A negated glob inside `files` does not exclude anything in
+    // eslint 10, so the exemptions go in `ignores`.
+    files: ['src-svelte/src/**/*.ts', 'src-svelte/src/**/*.svelte'],
+    ignores: [
+      'src-svelte/src/lib/utils/urlEmbeds.ts',
+      'src-svelte/src/lib/utils/tiktokEmbed.ts',
+      'src-svelte/src/components/PluginEmbed.svelte',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "AssignmentExpression[left.property.name='srcdoc']",
+          message:
+            'Frame documents are assembled by scriptFrameDoc() in lib/utils/urlEmbeds.ts (the TikTok callback in lib/utils/tiktokEmbed.ts is the exception, and its sandbox is pinned by a test). Pass a URL, not a document.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='setAttribute'][arguments.0.value='srcdoc']",
+          message:
+            'Frame documents are assembled by scriptFrameDoc() in lib/utils/urlEmbeds.ts, never by setAttribute. Pass a URL, not a document.',
+        },
+        {
+          selector: "AssignmentExpression[left.type='MemberExpression'][left.computed=true][left.property.value='srcdoc']",
+          message:
+            'Frame documents are assembled by scriptFrameDoc() in lib/utils/urlEmbeds.ts, never by a computed write. Pass a URL, not a document.',
+        },
+        {
+          selector:
+            ":matches(AssignmentExpression[left.property.name='innerHTML'], AssignmentExpression[left.property.name='outerHTML']):matches([right.type='TemplateLiteral'], [right.type='BinaryExpression'])",
+          message:
+            'Do not interpolate or concatenate into innerHTML. Build elements with the DOM API; message text goes through the LinkifiedText component.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='insertAdjacentHTML']:matches([arguments.1.type='TemplateLiteral'], [arguments.1.type='BinaryExpression'])",
+          message:
+            'Do not interpolate or concatenate into insertAdjacentHTML. Build elements with the DOM API; message text goes through the LinkifiedText component.',
+        },
+        {
+          selector: "CallExpression[callee.object.name='document'][callee.property.name='write']",
+          message:
+            'document.write() belongs to embed scripts running inside a sandboxed srcdoc frame. Application code does not call it.',
+        },
+      ],
+    },
+  },
+  {
     files: ['src-svelte/**/*.test.ts', 'src-svelte/e2e/**/*.ts', 'src-svelte/test/**/*'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
