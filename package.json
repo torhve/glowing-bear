@@ -1,7 +1,7 @@
 {
   "name": "glowing-bear",
   "private": true,
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Glowing Bear — A web client for WeeChat",
   "type": "module",
   "workspaces": [
