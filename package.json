@@ -1,7 +1,7 @@
 {
   "name": "glowing-bear",
   "private": true,
-  "version": "0.27.0",
+  "version": "0.27.1",
   "description": "Glowing Bear — A web client for WeeChat",
   "type": "module",
   "workspaces": [
@@ -88,10 +88,10 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.51.0",
-    "@tauri-apps/api": "^2.12.1",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2.7.0",
-    "@tauri-apps/plugin-notification": "^2.5.1",
-    "@tauri-apps/plugin-window-state": "^2.5.0",
+    "@tauri-apps/plugin-notification": "^2.8.1",
+    "@tauri-apps/plugin-window-state": "^2.5.1",
     "fflate": "^0.8.3"
   },
   "imports": {
