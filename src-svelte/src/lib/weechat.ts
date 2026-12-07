@@ -56,16 +56,28 @@ export interface ParsedMessage {
 // --- Decompression ---
 
 import { Unzlib } from 'fflate';
+
+// The ceiling a single frame may inflate to. A choice, not a protocol limit:
+// WeeChat's own frames stay far below it, and it bounds a zlib bomb from a
+// malicious relay or a ws:// man-in-the-middle, which decompressZlib()
+// otherwise accumulated until the tab ran out of memory.
+export const INFLATED_CEILING = 16 * 1024 * 1024;
+
 const utf8Decoder = new TextDecoder('utf-8');
 
+// A frame whose inflated output passes the ceiling is refused mid-stream: the
+// throw inside the Unzlib callback propagates out of push() and rejects here.
 async function decompressZlib(raw: Uint8Array): Promise<Uint8Array> {
     return new Promise((resolve, reject) => {
         const chunks: Uint8Array[] = [];
         let totalLength = 0;
         try {
             const inflator = new Unzlib((data, final) => {
-                chunks.push(data);
                 totalLength += data.length;
+                if (totalLength > INFLATED_CEILING) {
+                    throw new Error(`inflated output exceeds the ${INFLATED_CEILING / (1024 * 1024)} MiB ceiling`);
+                }
+                chunks.push(data);
                 if (final) {
                     const result = new Uint8Array(totalLength);
                     let offset = 0;
@@ -611,6 +623,13 @@ export class Protocol {
         const header = this.getHeader();
 
         if (header.compression) {
+            // The frame header carries the true uncompressed length. Refuse an
+            // over-claim before any derivation; decompressZlib cuts a stream
+            // that passes the ceiling anyway, so a lying header cannot inflate
+            // past it either.
+            if (header.length > INFLATED_CEILING) {
+                throw new Error(`frame claims ${header.length} bytes, exceeding the ${INFLATED_CEILING / (1024 * 1024)} MiB ceiling`);
+            }
             const decompressed = await decompressZlib(new Uint8Array(data, 5));
             this.setData(decompressed);
         }
