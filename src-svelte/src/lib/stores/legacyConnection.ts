@@ -713,7 +713,10 @@ async function initializePBKDF2(password: string, nonce: Uint8Array, iterations:
 // Compute SHA-256 or SHA-512 password digest for authentication.
 async function initializeSHA(password: string, method: 'sha256' | 'sha512', totp: string | null = null) {
     const data = new TextEncoder().encode(password);
-    const hashBuffer = await crypto.subtle.digest(method.toUpperCase(), data);
+    // Web Crypto names the digests with a hyphen; `method.toUpperCase()` would
+    // ask for 'SHA256'/'SHA512' and throw NotSupportedError, so a relay set to
+    // either algorithm could never authenticate. Same mapping as api-auth.ts.
+    const hashBuffer = await crypto.subtle.digest(method === 'sha256' ? 'SHA-256' : 'SHA-512', data);
     const hashHex = Array.from(new Uint8Array(hashBuffer))
         .map(b => b.toString(16).padStart(2, '0'))
         .join('');
