@@ -45,22 +45,28 @@ export default defineConfig({
                 // because the app sets inline style attributes (position,
                 // font size, CSS variables) throughout. connect-src must stay
                 // open: the relay address is operator-supplied over ws, wss,
-                // http or https. frame-src stays open because the embed table
-                // frames third-party players. This is the backstop the triage
-                // asked for beside items 1-3: it stops an injected script from
-                // running even if one ever reaches the page.
+                // http or https. img-src stays open over http and https for
+                // the same reason: chat messages carry arbitrary image URLs
+                // and the media embed renders them, so a closed img-src
+                // breaks every remote image — the PluginEmbed spec loads a
+                // remote image and decodes it, and it failed under a
+                // 'self'-only img-src. frame-src stays open because the
+                // embed table frames third-party players; the embed sandbox,
+                // not this directive, is what constrains them. This is the
+                // backstop that stops an injected script from running even
+                // if one ever reaches the page.
                 mode: 'auto',
                 directives: {
                     'default-src': ["'self'"],
                     'script-src': ["'self'"],
                     'style-src': ["'self'", "'unsafe-inline'"],
-                    'img-src': ["'self'", 'data:', 'blob:'],
+                    'img-src': ["'self'", 'data:', 'blob:', 'http:', 'https:'],
                     'connect-src': ["'self'", 'ws:', 'wss:', 'http:', 'https:'],
                     'font-src': ["'self'", 'data:'],
                     'frame-src': ['*'],
                     'worker-src': ["'self'"],
                     'object-src': ["'none'"],
-                    'base-uri': ["'self'"],
+                    'base-uri': ["'none'"],
                     'form-action': ["'self'"],
                     'frame-ancestors': ["'none'"],
                 },
