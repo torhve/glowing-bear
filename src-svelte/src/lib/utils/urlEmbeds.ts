@@ -103,6 +103,14 @@ const yrContentSegments: Record<string, string> = {
     sme: 'sisdoallu',
 };
 
+// GitHub Gist. The same pattern names the URL and picks the user and id out of
+// it, so test and render cannot disagree. scriptFrame() concatenates both groups
+// into a srcdoc `<script src="...">` and nothing escapes them, so their character
+// classes are the whole barrier: a GitHub username is alphanumeric plus hyphen, a
+// gist id is alphanumeric, and a quote in either group would close the src
+// attribute and start another one (onerror=) that the 404'd script fires.
+const gistUrlPattern = /gist\.github\.com\/([A-Za-z0-9-]+)\/([a-zA-Z0-9]+)/;
+
 const embedMatchers: UrlMatcher[] = [
     {
         name: 'YouTube video',
@@ -256,9 +264,9 @@ const embedMatchers: UrlMatcher[] = [
     },
     {
         name: 'GitHub Gist',
-        test: (url) => /gist\.github\.com\/([^/]+)\/([a-zA-Z0-9]+)/.test(url),
+        test: (url) => gistUrlPattern.test(url),
         render: (url) => {
-            const m = url.match(/gist\.github\.com\/([^/]+)\/([a-zA-Z0-9]+)/);
+            const m = url.match(gistUrlPattern);
             return m ? scriptFrame(`https://gist.github.com/${m[1]}/${m[2]}.js`) : null;
         },
     },

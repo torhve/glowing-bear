@@ -101,6 +101,10 @@ const ROWS: Row[] = [
     { url: 'https://giphy.com/gifs/', name: null, built: 'nothing' },
 
     { url: 'https://gist.github.com/torvid/1a2b3c4d5e6f', name: 'GitHub Gist', built: `iframe src=null srcdoc="<script src=\\"https://gist.github.com/torvid/1a2b3c4d5e6f.js\\"></script>" size=100%x300px border="0" fullscreen=null` },
+    // The reporter's Gist URL: a quote in the user part would close the srcdoc
+    // <script src="..."> and onerror= would become another attribute that the
+    // 404'd script fires, so the entry declines the URL and nothing is built.
+    { url: 'https://gist.github.com/x"onerror="alert(1)/abc', name: null, built: 'nothing' },
     { url: 'https://pastebin.com/AbCdEfGh', name: 'Pastebin', built: `iframe src="https://pastebin.com/embed/AbCdEfGh" srcdoc=null size=100%x350 border="0" fullscreen=""` },
     // AlloCine has no entry, and these three rows keep the reason alive: the page this table used
     // to match is gone (410), the frame URL it used to build answers a 404 page *inside the

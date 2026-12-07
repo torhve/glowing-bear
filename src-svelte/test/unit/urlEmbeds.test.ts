@@ -153,6 +153,19 @@ describe('detectEmbedUrl', () => {
         expect(result).toEqual({ name: 'GitHub Gist' });
     });
 
+    it('names no embed for a Gist URL whose user part is not a username', () => {
+        // The reporter's URL: the first quote closes the srcdoc <script src="...">
+        // attribute and onerror= becomes another one, so the 404'd script fires the
+        // handler inside the frame. A user part outside [A-Za-z0-9-] is not a GitHub
+        // username; the entry declines and the line stays a plain link.
+        const hostile = 'https://gist.github.com/x"onerror="alert(1)/abc';
+        expect(detectEmbedUrl(hostile), `${hostile} should name no embed`).toBeNull();
+        expect(buildEmbed(hostile), `${hostile} should build no embed`).toBeNull();
+        // A hyphen is part of a real GitHub username; the class must keep it.
+        expect(detectEmbedUrl('https://gist.github.com/octocat-2/abc123'))
+            .toEqual({ name: 'GitHub Gist' });
+    });
+
     it('detects Pastebin URLs', () => {
         const result = detectEmbedUrl('https://pastebin.com/abc123');
         expect(result).toEqual({ name: 'Pastebin' });
