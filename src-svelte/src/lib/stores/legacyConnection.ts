@@ -24,7 +24,7 @@ import {
     type ConnectionProfile,
     type TransportAdapter,
 } from '#lib/stores/connectionLifecycle.ts';
-import { DEBUG_NICKLIST, DEBUG_WEECHAT_COMMANDS, DEBUG_CONNECTION } from '#lib/debug.ts';
+import { DEBUG_NICKLIST, DEBUG_WEECHAT_COMMANDS, DEBUG_CONNECTION, redactSendPayload } from '#lib/debug.ts';
 import { applyRetainedHandoff, markCaptureIntent } from '#lib/stores/retainedChat.ts';
 import { clearHistoryOutcomes } from '#lib/stores/historyState.ts';
 
@@ -1007,9 +1007,9 @@ function sendWs(data: string | ArrayBuffer, label = ''): boolean {
     }
     if (DEBUG_WEECHAT_COMMANDS && data instanceof ArrayBuffer) {
         const text = new TextDecoder().decode(data);
-        console.log('[WeeChatCmd] SEND', label || '(raw):', text.substring(0, 200));
+        console.log('[WeeChatCmd] SEND', label || '(raw):', redactSendPayload(label, text).substring(0, 200));
     } else if (DEBUG_WEECHAT_COMMANDS && typeof data === 'string') {
-        console.log('[WeeChatCmd] SEND', label || '(raw):', data.substring(0, 200));
+        console.log('[WeeChatCmd] SEND', label || '(raw):', redactSendPayload(label, data).substring(0, 200));
     }
     const byteLength = typeof data === 'string' ? new Blob([data]).size : (data as ArrayBuffer).byteLength;
     try {
