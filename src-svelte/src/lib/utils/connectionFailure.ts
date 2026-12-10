@@ -18,7 +18,10 @@ import type { ConnectionError, ProtocolPreference } from '#lib/types.ts';
  * Order matters more than it looks: every hashed credential is a 401 failure, so
  * the timestamp case has to be read before the password case — otherwise a clock
  * that is merely wrong is reported as a wrong password, and the user goes off to
- * change a credential that was fine.
+ * change a credential that was fine. The same trap exists from the other side:
+ * a pre-frame close ("never authenticated", api-orchestrator.ts) means the
+ * password was never evaluated, and the password regex must not read its own
+ * subject back as a verdict on the credential.
  *
  * `nameTransient` decides what a transport-level failure ("connection closed", a
  * timeout) becomes: false while a retry loop is live, because "Connection lost.
@@ -35,6 +38,10 @@ export function classifyConnectionFailure(
     nameTransient: boolean,
 ): Partial<ConnectionError> | null {
     if (/invalid timestamp/i.test(message)) return { clockSkewError: true };
+    // Pre-frame close first: the phrase "never authenticated" is this client's
+    // own note that no frame arrived, so the password regex below must not see
+    // it as a verdict on the credential. Same flag as any transport failure.
+    if (/never authenticated/i.test(message)) return nameTransient ? { serverUnreachable: true } : null;
     if (/password|401|authenticat/i.test(message)) return { passwordError: true };
     if (/too old|Relay API/i.test(message)) return { oldWeechatError: true };
     if (/TOTP/i.test(message)) return { errorMessage: true };

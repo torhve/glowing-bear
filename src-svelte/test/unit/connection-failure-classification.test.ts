@@ -48,6 +48,28 @@ describe('classifyConnectionFailure', () => {
         expect(classifyConnectionFailure(closed, false), 'a live loop says "Connection lost. Retrying…"').toBeNull();
     });
 
+    it('does not read a pre-frame close as a password error', () => {
+        // "never authenticated" is this client's own note that no frame arrived;
+        // the password regex once matched the word inside it, so every pre-frame
+        // close reported a wrong password while the credential sat unevaluated.
+        const closed = 'connection closed (code 1006, never authenticated)';
+        expect(classifyConnectionFailure(closed, true)).toEqual({ serverUnreachable: true });
+        expect(classifyConnectionFailure(closed, true)?.passwordError, 'the password was never evaluated').toBeUndefined();
+        expect(classifyConnectionFailure(closed, false), 'a live loop says "Connection lost. Retrying…"').toBeNull();
+    });
+
+    it('reads a 1008 pre-frame close the same way', () => {
+        expect(classifyConnectionFailure('connection closed (code 1008, never authenticated)', true))
+            .toEqual({ serverUnreachable: true });
+    });
+
+    it('still names a genuine credential and clock verdict', () => {
+        // Regression guard for the pre-frame rule: a parsed relay body is still
+        // read by the case it was meant for.
+        expect(classifyConnectionFailure('Invalid password', true)).toEqual({ passwordError: true });
+        expect(classifyConnectionFailure('Invalid timestamp', true)).toEqual({ clockSkewError: true });
+    });
+
     it('leaves the caller with nothing to overwrite when there is no cause to name', () => {
         expect(classifyConnectionFailure('session closed', false)).toBeNull();
     });
