@@ -37,6 +37,7 @@ export const TEST_SETTINGS: Settings = {
     orderbyserver: true,
     readlineBindings: false,
     useFavico: true,
+    titleCountsUnread: true,
     soundnotification: true,
     notificationPermission: 'default',
     enableQuickKeys: true,

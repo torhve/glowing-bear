@@ -32,6 +32,7 @@
   import SmilePlus from '@lucide/svelte/icons/smile-plus';
   import CopyX from '@lucide/svelte/icons/copy-x';
   import Eye from '@lucide/svelte/icons/eye';
+  import AppWindow from '@lucide/svelte/icons/app-window';
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import Image from '@lucide/svelte/icons/image';
   import Lock from '@lucide/svelte/icons/lock';
@@ -107,6 +108,7 @@
       noembed: true,
       orderbyserver: true,
       useFavico: true,
+      titleCountsUnread: true,
       soundnotification: true,
       enableQuickKeys: true,
       readlineBindings: false,
@@ -330,6 +332,12 @@
           <ToggleOption id="use-favico" name="useFavico" icon={Eye} checked={$settings.useFavico}
             testid="favico-checkbox" onchange={() => updateSettings({ useFavico: !$settings.useFavico })}>
             Display unread count in favicon
+          </ToggleOption>
+
+          <ToggleOption id="title-counts-unread" name="titleCountsUnread" icon={AppWindow} checked={$settings.titleCountsUnread}
+            testid="title-counts-unread-checkbox"
+            onchange={() => updateSettings({ titleCountsUnread: !$settings.titleCountsUnread })}>
+            Count unread messages in the page title
           </ToggleOption>
 
           <ToggleOption id="sound-notification" name="soundnotification" icon={Volume2} checked={$settings.soundnotification}

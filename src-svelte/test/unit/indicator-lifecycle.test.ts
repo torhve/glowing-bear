@@ -36,6 +36,7 @@ vi.mock('#lib/windowFocus.ts', () => ({
 }));
 
 const { handleEvent, handleHotlistInfo, flushLineBatch } = await import('#lib/stores/handlers.ts');
+const { updateSettings } = await import('#lib/stores/settings.ts');
 
 function makeBuffer(id: string, overrides: Partial<BufferData> = {}): BufferData {
     return {
@@ -213,6 +214,28 @@ describe('indicator lifecycle', () => {
         expect(totals.unread).toBe(5);
         expect(totals.notifications).toBe(1);
         expect(get(documentTitle)).toContain('(6) ');
+    });
+
+    it('counts only notifications in the title when titleCountsUnread is off', () => {
+        buffers.set({
+            '0x100': makeBuffer('0x100', { unread: 2, notification: 1 }),
+            '0x200': makeBuffer('0x200', { unread: 3 }),
+        });
+        expect(get(documentTitle)).toContain('(6) ');
+
+        updateSettings({ titleCountsUnread: false });
+        try {
+            expect(get(documentTitle)).toMatch(/^\(1\) /);
+
+            // Unread lines alone leave the title without a number. The badge is
+            // not the title's business and still shows them.
+            buffers.set({ '0x200': makeBuffer('0x200', { unread: 3 }) });
+            expect(get(documentTitle)).not.toMatch(/^\(\d+\)/);
+            expect(get(badgeState)).toEqual({ count: 3, kind: 'unread' });
+        } finally {
+            updateSettings({ titleCountsUnread: true });
+        }
+        expect(get(documentTitle)).toContain('(3) ');
     });
 
     it('follows the active buffer name and topic, not the buffer map', () => {

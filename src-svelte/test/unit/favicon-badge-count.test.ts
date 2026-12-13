@@ -13,6 +13,7 @@ import { writable } from 'svelte/store';
 
 const drawBadge = vi.fn();
 const resetBadge = vi.fn();
+const setBadgeCount = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('#lib/faviconBadge.ts', () => ({
     initFavicon: vi.fn(),
@@ -22,7 +23,7 @@ vi.mock('#lib/faviconBadge.ts', () => ({
 
 vi.mock('#lib/tauriWindow.ts', () => ({
     isTauri: () => false,
-    setBadgeCount: vi.fn().mockResolvedValue(undefined),
+    setBadgeCount: (...args: unknown[]) => setBadgeCount(...args),
 }));
 
 vi.mock('#lib/stores/settings.ts', async () => (await import('./helpers/mockSettings.ts')).mockSettings({}));
@@ -51,7 +52,7 @@ vi.mock('#lib/stores/models.ts', () => ({
     setActiveBuffer: vi.fn(),
 }));
 
-import { updateFavico } from '#lib/notifications.ts';
+import { applyBadge, updateFavico } from '#lib/notifications.ts';
 
 function setBuffers(entries: Array<{ unread: number; notification: number }>) {
     bufferStore.set(Object.fromEntries(
@@ -94,5 +95,71 @@ describe('updateFavico chooses the count the icon shows', () => {
         updateFavico();
         expect(drawBadge.mock.calls.map((c) => c[0])).toEqual([1, 2]);
         expect(drawBadge.mock.calls.map((c) => c[1])).toEqual(['notification', 'notification']);
+    });
+});
+
+/**
+ * The badge of the installed web app has one look for every count, unlike the
+ * tab icon, which draws unread lines and notifications in two colors. A number
+ * there reads as someone asking for attention, so it is kept for highlights and
+ * private messages. The desktop app still gets every count with its kind, since
+ * its Windows overlay draws the two kinds in two colors.
+ */
+describe('the web app badge counts only what asks for attention', () => {
+    const setAppBadge = vi.fn().mockResolvedValue(undefined);
+    const clearAppBadge = vi.fn().mockResolvedValue(undefined);
+
+    beforeEach(() => {
+        Object.defineProperty(navigator, 'setAppBadge', { value: setAppBadge, configurable: true });
+        Object.defineProperty(navigator, 'clearAppBadge', { value: clearAppBadge, configurable: true });
+        // Every case starts from a cleared badge, whatever the case before it left.
+        applyBadge(null);
+        drawBadge.mockClear();
+        setBadgeCount.mockClear();
+        setAppBadge.mockClear();
+        clearAppBadge.mockClear();
+    });
+
+    it('shows the number of highlights and private messages', () => {
+        setBuffers([{ unread: 5, notification: 2 }]);
+        updateFavico();
+        expect(setAppBadge).toHaveBeenCalledWith(2);
+        expect(clearAppBadge).not.toHaveBeenCalled();
+        expect(setBadgeCount).toHaveBeenCalledWith({ count: 2, type: 'notification' });
+    });
+
+    it('clears the number when only unread lines are left', () => {
+        setBuffers([{ unread: 5, notification: 2 }]);
+        updateFavico();
+        setBuffers([{ unread: 6, notification: 0 }]);
+        updateFavico();
+        expect(setAppBadge).toHaveBeenCalledTimes(1);
+        expect(clearAppBadge).toHaveBeenCalledTimes(1);
+        // The desktop app and the tab icon still show them, in the unread color.
+        expect(setBadgeCount).toHaveBeenLastCalledWith({ count: 6, type: 'unread' });
+        expect(drawBadge).toHaveBeenLastCalledWith(6, 'unread');
+    });
+
+    it('does not clear the cleared badge again for each further unread line', () => {
+        setBuffers([{ unread: 7, notification: 0 }]);
+        updateFavico();
+        setBuffers([{ unread: 8, notification: 0 }]);
+        updateFavico();
+        expect(setAppBadge).not.toHaveBeenCalled();
+        expect(clearAppBadge).not.toHaveBeenCalled();
+        expect(drawBadge).toHaveBeenLastCalledWith(8, 'unread');
+    });
+
+    it('catches a browser that refuses the badge', () => {
+        // The badge calls return a promise, and a refusal rejects it. The unit
+        // test pool does not report an unhandled rejection, so the test watches
+        // for the handler instead.
+        const refused = Promise.reject(new DOMException('refused', 'NotAllowedError'));
+        const handled = vi.spyOn(refused, 'catch');
+        setAppBadge.mockReturnValueOnce(refused);
+        setBuffers([{ unread: 1, notification: 3 }]);
+        updateFavico();
+        expect(setAppBadge).toHaveBeenCalledWith(3);
+        expect(handled).toHaveBeenCalledTimes(1);
     });
 });

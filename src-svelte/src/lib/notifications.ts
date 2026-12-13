@@ -200,6 +200,29 @@ export function applyDocumentTitle(title: string): void {
 }
 
 /**
+ * The number last given to the badge of the installed web app.
+ *
+ * Every new unread line changes the badge state, and most of them leave this
+ * number at zero, so a repeated clear is skipped. A `null` state still clears
+ * every time, see `applyBadge`.
+ */
+let appliedAppBadge: number | null = null;
+
+/**
+ * Set or clear the badge of the installed web app.
+ *
+ * Both calls return a promise, and a browser that refuses rejects it instead of
+ * throwing. A browser without the API throws, so both cases are caught.
+ */
+function setAppBadge(count: number): void {
+    try {
+        const call = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+        void Promise.resolve(call).catch(() => { /* refused */ });
+        appliedAppBadge = count;
+    } catch { /* not supported */ }
+}
+
+/**
  * Apply a badge state the indicator store has already decided on.
  *
  * `null` means "no badge": clearing is an action, not an absence of one, and
@@ -210,13 +233,19 @@ export function applyBadge(state: BadgeState | null): void {
 
     if (state === null) {
         resetBadge();
-        try { navigator.clearAppBadge(); } catch { /* not supported */ }
+        setAppBadge(0);
         void setBadgeCount({ count: 0, type: 'unread' });
         return;
     }
 
     void drawBadge(state.count, state.kind);
-    try { navigator.setAppBadge(state.count); } catch { /* not supported */ }
+
+    // The tab icon draws unread lines and notifications in two colors. The badge
+    // of the installed web app has one look, and a number there reads as someone
+    // asking for attention, so it counts only highlights and private messages.
+    // The desktop app keeps both, as the Windows overlay draws them in two colors.
+    const attention = state.kind === 'notification' ? state.count : 0;
+    if (attention !== appliedAppBadge) setAppBadge(attention);
     void setBadgeCount({ count: state.count, type: state.kind });
 }
 

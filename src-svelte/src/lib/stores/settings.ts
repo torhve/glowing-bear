@@ -25,6 +25,9 @@ export const settings = writable<Settings>({
     orderbyserver: true,
     readlineBindings: false,
     useFavico: true,
+    // On keeps the title as it has been in this client: every unread line counts.
+    // Off is the AngularJS behaviour, where only highlights and private messages did.
+    titleCountsUnread: true,
     soundnotification: true,
     notificationPermission: 'default',
     enableQuickKeys: true,

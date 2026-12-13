@@ -342,6 +342,7 @@ export interface Settings {
     orderbyserver: boolean;
     readlineBindings: boolean;
     useFavico: boolean;
+    titleCountsUnread: boolean;
     soundnotification: boolean;
     notificationPermission: 'granted' | 'denied' | 'default';
     enableQuickKeys: boolean;

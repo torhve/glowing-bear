@@ -41,7 +41,8 @@ vi.mock('#lib/stores/settings.ts', () => ({
                 alwaysnicklist: false, orderbyserver: false,
                 readlineBindings: false, useFavico: false, soundnotification: false,
                 enableQuickKeys: false, showNicklist: true,
-                showQuickKeys: false, showJumpKeys: false, highlightWords: '', hotlistsync: true
+                showQuickKeys: false, showJumpKeys: false, highlightWords: '', hotlistsync: true,
+                titleCountsUnread: true,
             });
             return () => {};
         }
