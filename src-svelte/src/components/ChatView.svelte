@@ -450,6 +450,7 @@
             onclick={handleTogglePin}
             class="text-text-muted hover:text-text p-1 rounded transition-colors"
             data-testid="pin-buffer"
+            aria-label={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
             title={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
           >
             {#if current.pinned}
@@ -466,6 +467,7 @@
               onclick={handleCloseBuffer}
               class="text-text-muted hover:text-danger p-1 rounded transition-colors"
               data-testid="close-buffer"
+              aria-label="Close buffer"
               title="Close buffer"
             >
               <X size={16} />

@@ -6,7 +6,8 @@
   import { addToast } from '#lib/toast.ts';
   import { isWindowsTauri } from '#lib/tauriWindow.ts';
 
-  import { parseRelayUrl, makeKeyboardActivatable } from '#lib/utils.ts';
+  import { isPopoverOpen, parseRelayUrl } from '#lib/utils.ts';
+  import { controlOwnsKey } from '#lib/domFocus.ts';
   import { hasNamedConnectionError } from '#lib/utils/connectionFailure.ts';
   import { asset } from '$app/paths';
   import Zap from '@lucide/svelte/icons/zap';
@@ -208,13 +209,30 @@
       updateSettings({ savepassword: false, password: '' });
     }
   }
+
+  // Enter anywhere on the page connects, unless the key belongs to a control.
+  // A field has its own Enter handler, and a button, a link or a summary keeps
+  // its Enter and Space, so a space can be typed and a checkbox toggled. The
+  // listener sits on the window because focus rests on the body after a click
+  // on plain text, and a key pressed there never passes through the page div.
+  // It skips the cases the Connect button would refuse, a key with a modifier,
+  // an IME composition and an open dialog, which owns its own Enter.
+  function handlePageKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if ($connectionState.status === 'connecting' || hostInvalid) return;
+    if (isPopoverOpen()) return;
+    if (controlOwnsKey(e.target instanceof Element ? e.target : null)) return;
+    e.preventDefault();
+    void handleConnect();
+  }
 </script>
 
-<div
-  role="presentation"
+<svelte:window onkeydown={handlePageKeydown} />
+
+<main
   class="connection-page min-h-[100vh] min-h-dvh flex flex-col overflow-y-scroll"
   style:background="linear-gradient(in oklab 135deg, var(--gb-bg), color-mix(in oklab, var(--gb-bg) 90%, var(--gb-accent)))"
-  onkeydown={makeKeyboardActivatable(() => { if (!['INPUT','TEXTAREA','SELECT'].includes((document.activeElement as HTMLElement).tagName)) handleConnect(); })}
 >
   <TauriTitlebar variant="standalone" />
   <div class="connection-content flex-1 flex items-start justify-center px-4 pt-6">
@@ -284,6 +302,7 @@
             <button
               type="button"
               data-testid="toggle-password-visibility"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               onclick={() => showPassword = !showPassword}
               class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text transition-colors"
             >
@@ -580,4 +599,4 @@
       </div>
     </div>
   </div>
-</div>
+</main>

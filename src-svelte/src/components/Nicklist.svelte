@@ -89,7 +89,7 @@
 </script>
 
 {#if showNicklist && hasNicklist}
-  <div class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
+  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
     <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
       <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
       {#if !isLive}
@@ -100,8 +100,10 @@
       {/if}
       {#if onClose}
         <button
+          type="button"
           onclick={onClose}
           data-testid="mobile-nicklist-close"
+          aria-label="Close nicklist"
           class="px-1 py-0.5 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded transition-colors"
           title="Close nicklist"
         >
@@ -119,6 +121,7 @@
           type="text"
           id="nicklist-search"
           data-testid="nicklist-search"
+          aria-label="Search nicks"
           placeholder="Search nicks..."
           autocapitalize="off"
           oninput={(e) => { searchQuery = (e.target as HTMLInputElement).value; }}
@@ -175,15 +178,17 @@
     </style>
       {/each}
     </div>
-  </div>
+  </aside>
 {:else if showNicklist && !hasNicklist && onClose}
-  <div class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
+  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
     <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
       <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
       {#if onClose}
         <button
+          type="button"
           onclick={onClose}
           data-testid="mobile-nicklist-close"
+          aria-label="Close nicklist"
           class="px-1 py-0.5 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded"
           title="Close nicklist"
         >
@@ -194,5 +199,5 @@
     <div class="flex-1 flex items-center justify-center p-4">
       <p class="text-sm text-text-muted text-center">No nicklist for this buffer</p>
     </div>
-  </div>
+  </aside>
 {/if}

@@ -114,9 +114,11 @@
           {/if}
         </div>
         <button
+          type="button"
           onclick={() => handleClose(toast.id)}
           class="text-text-secondary/60 hover:text-text flex-shrink-0 transition-colors"
           data-testid="toast-close"
+          aria-label="Dismiss"
         >
           <X size={16} />
         </button>

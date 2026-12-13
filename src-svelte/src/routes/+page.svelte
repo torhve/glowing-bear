@@ -26,7 +26,7 @@
   import { setHistoryOutcome } from '#lib/stores/historyState.ts';
   import { initNotifications, onDisconnect, refreshIndicators, startIndicatorOwner } from '#lib/notifications.ts';
   import { parseRelayUrl, isPopoverOpen, bufferHasNicklist, captureBufferAppearance, waitForFreshBuffer, scriptInstalled } from '#lib/utils.ts';
-  import { isTypingTarget } from '#lib/domFocus.ts';
+  import { controlOwnsKey, isTypingTarget } from '#lib/domFocus.ts';
   import { addToast, toastStore } from '#lib/toast.ts';
   import { showWindow } from '#lib/tauriWindow.ts';
   import { setChatScrollCommands } from '#lib/chatScrollContext.ts';
@@ -552,6 +552,9 @@
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (isTypingTarget()) return;
     if (isPopoverOpen()) return;
+    // Space belongs to the control that has focus. Every other printable key is
+    // text for the composer, also right after a click on a button or a row.
+    if (e.key === ' ' && controlOwnsKey(e.target instanceof Element ? e.target : null)) return;
     const input = composer.current;
     if (!input) return;
     e.preventDefault();
@@ -765,17 +768,17 @@
       {#if showBufferList || !isMobileState}
         <BufferList altKeyPressed={_altKeyPressed} onBufferSelect={hideBufferListOnMobile} />
       {/if}
-      <div class="chat-area flex-1 flex flex-col min-w-0">
+      <main class="chat-area flex-1 flex flex-col min-w-0">
         <ConnectionBanner onEditConnection={() => { editingConnection = true; }} onLeave={() => { editingConnection = false; disconnect(); }} />
         <ChatView onCommands={(commands: ChatScrollCommands | null) => { chatScrollCommands.current = commands; }} />
         <InputBar />
-      </div>
+      </main>
       {#if $settings.showNicklist && !isMobileState && hasCurrentBufferNicklist}
         <Nicklist />
       {/if}
       <!-- Desktop nicklist rendered inline -->
       {#if isMobileState && (hasCurrentBufferNicklist || $settings.alwaysnicklist)}
-        <div class="mobile-nicklist-overlay fixed top-0 right-0 bottom-0 h-screen w-52 sm:w-28 lg:w-30 z-50 transition-transform duration-200 ease-out {nicklistOpenOnMobile ? 'translate-x-0' : 'translate-x-full'}">
+        <div inert={!nicklistOpenOnMobile} class="mobile-nicklist-overlay fixed top-0 right-0 bottom-0 h-screen w-52 sm:w-28 lg:w-30 z-50 transition-transform duration-200 ease-out {nicklistOpenOnMobile ? 'translate-x-0' : 'translate-x-full'}">
           <button
             onclick={() => { nicklistOpenOnMobile = false; }}
             data-testid="nicklist-close-button"

@@ -101,7 +101,7 @@ test.describe('Features', () => {
     });
 
     test('should have proper page structure', async ({ page }) => {
-        await expect(page.locator('div.min-h-dvh')).toBeVisible();
+        await expect(page.getByRole('main')).toBeVisible();
         await expect(page.locator('div.connection-card')).toBeVisible();
         await expect(page.locator('form.connection-form')).toBeVisible();
     });

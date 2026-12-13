@@ -216,6 +216,7 @@
                 <input
                   id="font-size-slider"
                   data-testid="font-size-slider"
+                  aria-label="Font size"
                   type="range"
                   min={FONT_SIZE_MIN}
                   max={FONT_SIZE_MAX}

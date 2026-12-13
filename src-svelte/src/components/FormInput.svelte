@@ -19,6 +19,7 @@
     onblur?: EventHandler<FocusEvent, HTMLInputElement>;
     size?: 'sm' | 'md' | 'lg';
     variant?: 'default' | 'search';
+    'aria-label'?: string;
     'data-testid'?: string;
   }
 
@@ -35,6 +36,7 @@
     onblur = undefined,
     size = 'md',
     variant = 'default',
+    'aria-label': ariaLabel = undefined,
     'data-testid': dataTestId = ''
   }: Props = $props();
 
@@ -74,6 +76,7 @@
   {type}
   value={internalValue}
   {placeholder}
+  aria-label={ariaLabel}
   {disabled}
   autocapitalize={autocapitalize}
   onkeydown={onkeydown}

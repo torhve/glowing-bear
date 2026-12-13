@@ -241,6 +241,7 @@
           value={bufferSearchQuery}
           oninput={(e: Event) => { bufferSearchQuery = (e.target as HTMLInputElement).value; selectedIndex = 0; }}
           onkeydown={handleKeyDown}
+          aria-label="Search buffers"
           placeholder="Search buffers..."
           variant="search"
           extraClass="pr-2"

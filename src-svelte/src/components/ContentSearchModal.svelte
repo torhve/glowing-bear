@@ -67,6 +67,7 @@
         value={searchQuery}
         oninput={(e: Event) => { searchQuery = (e.target as HTMLInputElement).value; }}
         onkeydown={handleKeyDown}
+        aria-label="Search content"
         placeholder="Search content..."
         variant="search"
       />
