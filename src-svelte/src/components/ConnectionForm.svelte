@@ -326,7 +326,7 @@
           />
           <Lock size={16} class="text-text-secondary flex-shrink-0" />
           <label for="tls" class="text-sm text-text">
-            Encryption. <strong class="text-white">Strongly recommended!</strong>
+            Encryption. <strong class="text-text">Strongly recommended!</strong>
           </label>
         </div>
 
@@ -395,7 +395,7 @@
                 data-testid="protocol-recovery-auto"
                 onclick={() => switchProtocol('auto')}
                 disabled={$connectionState.status === 'connecting'}
-                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors disabled:opacity-40"
+                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors disabled:opacity-40"
               >
                 Switch to Auto and reconnect
               </button>
@@ -404,7 +404,7 @@
                 data-testid="protocol-recovery-other"
                 onclick={() => switchProtocol(otherProtocol)}
                 disabled={$connectionState.status === 'connecting'}
-                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors disabled:opacity-40"
+                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors disabled:opacity-40"
               >
                 Switch to {otherLabel} and reconnect
               </button>
@@ -446,7 +446,7 @@
           data-testid="connect-button"
           type="submit"
           disabled={$connectionState.status === 'connecting' || hostInvalid}
-          class="w-full px-4 py-2 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded transition-colors btn-glow"
+          class="w-full px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded transition-colors btn-glow"
         >
           {#if $connectionState.status === 'connecting'}
             <Loader2 size={16} class="inline-block mr-1 animate-spin" />
@@ -476,7 +476,7 @@
           data-info-section="about"
         >
           <summary
-            class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors"
+            class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors"
           >
             <img src={asset('glowing-bear.svg')} class="w-4 h-4" alt="" />About
           </summary>
@@ -487,7 +487,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="connection">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Settings2 size={14} />Connection settings
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -495,7 +495,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="getting-started">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Rocket size={14} />Getting Started
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -504,7 +504,7 @@
         </details>
         {#if isWindowsTauri()}
           <details class="info-accordion bg-panel rounded border border-border" data-info-section="flags">
-            <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+            <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
               <Globe size={14} />Flag emoji rendering on Windows
             </summary>
             <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -513,7 +513,7 @@
           </details>
         {/if}
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="usage">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Keyboard size={14} />Usage instructions
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-3">
@@ -581,7 +581,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="install">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Download size={14} />Install app
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -589,7 +589,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="get-involved">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <MessageCircle size={14} />Get involved
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">

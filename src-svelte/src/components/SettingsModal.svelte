@@ -142,7 +142,7 @@
 <BaseDialog id="settings-modal" labelledby="settings-title">
   <div class="settings-modal-content flex flex-col max-h-[85vh]">
     <div class="settings-header px-6 py-4 border-b border-border flex items-center justify-between">
-      <h2 id="settings-title" class="text-lg font-bold text-white">Settings</h2>
+      <h2 id="settings-title" class="text-lg font-bold text-text">Settings</h2>
       <div class="flex items-center space-x-2">
         <span class="settings-version text-xs text-text-muted">{versionLine}</span>
         <button
@@ -150,7 +150,7 @@
           data-testid="settings-modal-close"
           popovertarget="settings-modal"
           popovertargetaction="hide"
-          class="text-text-secondary hover:text-white p-1 rounded transition-colors"
+          class="text-text-secondary hover:text-text p-1 rounded transition-colors"
           aria-label="Close settings"
         ><X size={18} /></button>
       </div>
@@ -355,7 +355,7 @@
                 type="button"
                 onclick={handleNotificationPermission}
                 data-testid="request-notification-permission-button"
-                class="px-3 py-1.5 bg-accent hover:bg-accent-hover text-white text-sm rounded transition-colors"
+                class="px-3 py-1.5 bg-accent-strong hover:bg-accent-strong-hover text-white text-sm rounded transition-colors"
               >
                 <Bell size={16} class="inline-block mr-1" />
                 Request Notification Permission
@@ -441,7 +441,7 @@
         type="button"
         popovertarget="settings-modal"
         popovertargetaction="hide"
-        class="px-4 py-1.5 bg-accent hover:bg-accent-hover text-white text-sm rounded transition-colors"
+        class="px-4 py-1.5 bg-accent-strong hover:bg-accent-strong-hover text-white text-sm rounded transition-colors"
       >
         <Check size={16} class="inline-block mr-1" />
         Done

@@ -782,7 +782,7 @@
           <button
             onclick={() => { nicklistOpenOnMobile = false; }}
             data-testid="nicklist-close-button"
-            class="mobile-nicklist-close absolute top-1 left-2 z-10 px-2 py-1 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded"
+            class="mobile-nicklist-close absolute top-1 left-2 z-10 px-2 py-1 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded"
             title="Close nicklist"
           >
             <X size={16} />

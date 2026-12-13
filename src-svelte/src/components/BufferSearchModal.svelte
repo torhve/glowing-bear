@@ -287,7 +287,7 @@
           data-search-index={idx}
         >
           <div class="flex items-center gap-2 min-w-0 flex-1">
-            <span class="buffer-search-number flex-shrink-0 px-1.5 py-0.5 text-xs font-bold rounded bg-surface-raised border border-border {isActive ? 'text-white' : 'text-text'}">
+            <span class="buffer-search-number flex-shrink-0 px-1.5 py-0.5 text-xs font-bold rounded bg-surface-raised border border-border text-text">
               {group.number}
             </span>
             <div class="min-w-0 flex-1">

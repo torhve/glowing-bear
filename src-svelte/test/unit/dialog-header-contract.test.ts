@@ -13,7 +13,7 @@
  * observe.
  *
  * The close buttons. They were audited as six copies of one button, and the duplicate-link
- * dialog is the seventh; it added no new shape. They are still not one button: three class
+ * dialog is the seventh. It added no new shape. They are still not one button: two class
  * variants, four labels, two icon sizes, and three of them run a callback in addition to
  * hiding the popover. A component parameterised on all of that is not a deduplication, so the
  * differences are recorded here as assertions a refactor has to keep.
@@ -159,7 +159,7 @@ describe('dialog headers keep the class names a user can style', () => {
 
     it('keeps the heading level and title styling each dialog renders today', () => {
         const levels: Record<string, [string, string[]]> = {
-            'settings-title': ['h2', ['text-lg', 'text-white']],
+            'settings-title': ['h2', ['text-lg', 'text-text']],
             'topic-title': ['h3', ['text-lg', 'text-text']],
             'preview-title': ['h3', ['text-lg', 'text-text']],
             'multiline-paste-title': ['h3', ['text-lg', 'text-text']],
@@ -184,7 +184,7 @@ describe('dialog headers keep the class names a user can style', () => {
     });
 });
 
-describe('the seven close buttons are three buttons, not one', () => {
+describe('the seven close buttons are two buttons, not one', () => {
     it('labels each close button with the dialog it closes', () => {
         const labels: Record<string, string> = {
             'settings-title': 'Close settings',
@@ -204,7 +204,7 @@ describe('the seven close buttons are three buttons, not one', () => {
         }
     });
 
-    it('keeps the three distinct close styles separate', () => {
+    it('keeps the two distinct close styles separate', () => {
         const close = (headingId: string) => {
             const entry = DIALOGS.find(([_, __, id]) => id === headingId)!;
             return closeOf(headerOf(render(entry[0] as Component<Record<string, unknown>>, entry[1]), headingId));
@@ -214,11 +214,11 @@ describe('the seven close buttons are three buttons, not one', () => {
         const searches = [close('buffer-search-title'), close('content-search-title')];
         const panels = [close('topic-title'), close('preview-title'), close('multiline-paste-title'), close('duplicate-link-title')];
 
-        // Settings hovers to white; the two search dialogs sit on a muted base with no
-        // transition; the four panel dialogs share a tertiary style. Three buttons,
-        // not one, and the refactor has to keep them three.
+        // Settings and the four panel dialogs share one style, and the two search
+        // dialogs sit on a muted base with no transition. Settings used to hover to
+        // white, which a light palette cannot show.
         expect(tokens(settings)).toEqual(
-            ['hover:text-white', 'p-1', 'rounded', 'text-text-secondary', 'transition-colors'].sort(),
+            ['hover:text-text', 'p-1', 'rounded', 'text-text-secondary', 'transition-colors'].sort(),
         );
         for (const button of searches) {
             expect(tokens(button)).toEqual(

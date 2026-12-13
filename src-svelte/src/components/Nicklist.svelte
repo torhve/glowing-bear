@@ -104,7 +104,7 @@
           onclick={onClose}
           data-testid="mobile-nicklist-close"
           aria-label="Close nicklist"
-          class="px-1 py-0.5 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded transition-colors"
+          class="px-1 py-0.5 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
           title="Close nicklist"
         >
           ✕
@@ -189,7 +189,7 @@
           onclick={onClose}
           data-testid="mobile-nicklist-close"
           aria-label="Close nicklist"
-          class="px-1 py-0.5 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded"
+          class="px-1 py-0.5 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded"
           title="Close nicklist"
         >
           ✕

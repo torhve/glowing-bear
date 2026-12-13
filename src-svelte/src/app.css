@@ -1609,6 +1609,7 @@
   /* A deeper accent, for a surface that carries text of its own on it. White text on
      --gb-accent measures 3.3 in the dark palette; mixing 20% black lifts it to 4.9. */
   --color-accent-strong: color-mix(in oklab, var(--gb-accent) 80%, #000000);
+  --color-accent-strong-hover: color-mix(in oklab, var(--gb-accent) 68%, #000000);
   --color-danger: var(--gb-danger);
   --color-success: var(--gb-success);
   --color-warning: var(--gb-warning);

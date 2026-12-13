@@ -1425,7 +1425,7 @@
         disabled={!canSend}
         data-testid="send-button"
         aria-label="Send message"
-        class="input-bar-send flex-shrink-0 px-3 py-2 bg-accent hover:bg-accent-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
+        class="input-bar-send flex-shrink-0 px-3 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
       >
         <Send size={16} />
       </button>

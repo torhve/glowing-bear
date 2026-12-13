@@ -241,7 +241,7 @@
             type="button"
             onclick={handleUploadAll}
             disabled={images.length === 0}
-            class="px-4 py-2 bg-accent hover:bg-accent-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded text-sm font-medium transition-colors"
+            class="px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded text-sm font-medium transition-colors"
             data-testid="upload-all-button"
           >
             Upload all
@@ -263,7 +263,7 @@
             popovertarget="image-upload-preview"
             popovertargetaction="hide"
             onclick={handleClose}
-            class="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded text-sm font-medium transition-colors"
+            class="px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover text-white rounded text-sm font-medium transition-colors"
             data-testid="done-button"
           >
             Done

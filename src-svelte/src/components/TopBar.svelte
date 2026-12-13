@@ -114,7 +114,7 @@
           data-testid="connection-status-button"
           aria-label={`Connection status: ${$connectionState.status}`}
           popovertarget="connection-stats-popover"
-          class="top-bar-btn connection-status-btn flex items-center space-x-1 rounded text-xs hover:text-white hover:bg-surface-raised transition-colors"
+          class="top-bar-btn connection-status-btn flex items-center space-x-1 rounded text-xs hover:text-text hover:bg-surface-raised transition-colors"
           type="button"
         >
           <div class="connection-dot w-2 h-2 rounded-full {
@@ -136,7 +136,7 @@
       <button
         data-tauri-drag-region="false"
         popovertarget="buffer-search-modal"
-        class="top-bar-btn text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded transition-colors"
+        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
         aria-label="Search buffers"
         title="Search buffers (Alt+G)"
         data-testid="search-button"
@@ -148,7 +148,7 @@
       <button
         data-tauri-drag-region="false"
         onclick={() => onNicklistToggle()}
-        class="top-bar-btn text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded transition-colors"
+        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
         aria-label="Toggle nicklist"
         title="Toggle nicklist (Alt+n)"
         data-testid="nicklist-button"
@@ -160,7 +160,7 @@
       <button
         data-tauri-drag-region="false"
         popovertarget="settings-modal"
-        class="top-bar-btn text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded transition-colors"
+        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
         aria-label="Settings"
         title="Settings"
         data-testid="settings-button"

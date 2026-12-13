@@ -127,7 +127,7 @@
             {#each toast.buttons as btn, i (btn.text + i)}
               <button
                 onclick={() => btn.action()}
-                class="px-3 py-1 text-xs font-medium rounded bg-accent text-white hover:bg-accent-hover btn-glow"
+                class="px-3 py-1 text-xs font-medium rounded bg-accent-strong text-white hover:bg-accent-strong-hover btn-glow"
                 data-toast-action
                 data-testid={`toast-${btn.text.toLowerCase()}-button`}
               >
