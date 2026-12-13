@@ -149,7 +149,7 @@
     <div class="flex items-center space-x-1">
       <button
         onclick={toggleServers}
-        class="text-text-muted hover:text-text p-2 rounded transition-colors"
+        class="text-text-muted hover:text-text p-2 pointer-coarse:p-3 rounded transition-colors"
         aria-label={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
         title={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
         data-testid="toggle-server-groups"

@@ -28,7 +28,7 @@
     <button
       onclick={() => handleItemClick(entry)}
       data-testid="hotlist-buffer-item"
-      class="flex items-center gap-0.5 text-xs whitespace-nowrap cursor-pointer hover:text-text px-0.5 rounded {entry.notification > 0 ? 'text-danger font-semibold' : 'text-text-secondary'}"
+      class="flex items-center gap-0.5 text-xs whitespace-nowrap cursor-pointer hover:text-text px-0.5 pointer-coarse:px-1.5 pointer-coarse:py-3 rounded {entry.notification > 0 ? 'text-danger font-semibold' : 'text-text-secondary'}"
     >
       <span class="truncate max-w-[3rem]">{truncateName(entry.shortName)}</span>
       <!-- Same rule as the list badge: highlights and private messages are

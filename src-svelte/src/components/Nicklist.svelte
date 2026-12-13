@@ -104,7 +104,7 @@
           onclick={onClose}
           data-testid="mobile-nicklist-close"
           aria-label="Close nicklist"
-          class="px-1 py-0.5 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
+          class="px-1 py-0.5 pointer-coarse:px-3 pointer-coarse:py-2 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
           title="Close nicklist"
         >
           ✕
@@ -125,7 +125,7 @@
           placeholder="Search nicks..."
           autocapitalize="off"
           oninput={(e) => { searchQuery = (e.target as HTMLInputElement).value; }}
-          class="form-input w-full bg-input-bg border border-border rounded text-text focus:outline-none focus:border-accent hover:border-text-muted placeholder-text-muted transition-colors pl-8 pr-2 py-1 text-xs"
+          class="form-input w-full bg-input-bg border border-border rounded text-text focus:outline-none focus:border-accent hover:border-text-muted placeholder-text-muted transition-colors pl-8 pr-2 py-1 pointer-coarse:py-2 text-xs"
         />
       </div>
     </div>
@@ -189,7 +189,7 @@
           onclick={onClose}
           data-testid="mobile-nicklist-close"
           aria-label="Close nicklist"
-          class="px-1 py-0.5 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded"
+          class="px-1 py-0.5 pointer-coarse:px-3 pointer-coarse:py-2 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded"
           title="Close nicklist"
         >
           ✕

@@ -420,7 +420,7 @@
         type="button"
         data-testid="topic-bar"
         popovertarget="topic-modal"
-        class="flex items-center flex-1 min-w-0 text-left text-sm hover:bg-surface transition-colors rounded py-1"
+        class="flex items-center flex-1 min-w-0 text-left text-sm hover:bg-surface transition-colors rounded py-1 pointer-coarse:py-2.5"
         title="Click to view topic"
       >
         <FileText size={14} class="text-text-muted mr-1 flex-shrink-0" />
@@ -448,7 +448,7 @@
           <button
             type="button"
             onclick={handleTogglePin}
-            class="text-text-muted hover:text-text p-1 rounded transition-colors"
+            class="text-text-muted hover:text-text p-1 pointer-coarse:p-2.5 rounded transition-colors"
             data-testid="pin-buffer"
             aria-label={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
             title={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
@@ -465,7 +465,7 @@
             <button
               type="button"
               onclick={handleCloseBuffer}
-              class="text-text-muted hover:text-danger p-1 rounded transition-colors"
+              class="text-text-muted hover:text-danger p-1 pointer-coarse:p-2.5 rounded transition-colors"
               data-testid="close-buffer"
               aria-label="Close buffer"
               title="Close buffer"
