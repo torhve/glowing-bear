@@ -61,6 +61,33 @@ test('mobile: opening the list swaps the hotlist strip for the title', async ({ 
     await page.close();
 });
 
+test('mobile: the dimmed chat and Escape close the list, and the chat waits behind it', async ({ browser }) => {
+    const page = await openAtViewport(browser, MOBILE);
+    const list = page.getByTestId('buffer-list');
+    const chat = page.locator('main.chat-area');
+
+    await page.getByTestId('buffer-list-toggle').click();
+    await expect(list).toBeVisible();
+    // The list covers the chat, so the keyboard cannot reach it there.
+    await expect(chat).toHaveAttribute('inert', '');
+
+    // A tap on the dimmed strip beside the panel closes the list.
+    await page.getByTestId('buffer-list-close').click();
+    await expect(list).toHaveCount(0);
+    await expect(chat).not.toHaveAttribute('inert');
+
+    // Escape closes it too, and is no tap on the chat: a second Escape right
+    // after it does not complete the double Escape that disconnects.
+    await page.getByTestId('buffer-list-toggle').click();
+    await expect(list).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('connection-status-button')).toHaveAttribute('aria-label', 'Connection status: connected');
+
+    await page.close();
+});
+
 test('desktop: the logo stays decoration and the list is always open', async ({ browser }) => {
     const page = await openAtViewport(browser, DESKTOP);
 

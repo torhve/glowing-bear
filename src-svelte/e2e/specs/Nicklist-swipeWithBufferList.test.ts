@@ -57,7 +57,7 @@ test('swipe left from chat closes buffer list without opening nicklist', async (
     // Reset state
     const overlayClass = await page.locator('.mobile-nicklist-overlay').getAttribute('class');
     if (overlayClass?.includes('translate-x-0')) {
-        await page.getByTestId('nicklist-close-button').click();
+        await page.getByTestId('mobile-nicklist-close').click();
     }
     await page.evaluate(() => (window as any).__hideBufferListOnMobile?.());
 
@@ -88,7 +88,7 @@ test('swipes work normally after both overlays are closed', async () => {
     // Reset state
     const overlayClass = await page.locator('.mobile-nicklist-overlay').getAttribute('class');
     if (overlayClass?.includes('translate-x-0')) {
-        await page.getByTestId('nicklist-close-button').click();
+        await page.getByTestId('mobile-nicklist-close').click();
     }
     await page.evaluate(() => (window as any).__hideBufferListOnMobile?.());
 
@@ -111,6 +111,6 @@ test('swipes work normally after both overlays are closed', async () => {
     await expect(page.locator('.mobile-nicklist-overlay')).toHaveClass(/translate-x-0/);
 
     // Close nicklist via its close button
-    await page.getByTestId('nicklist-close-button').click();
+    await page.getByTestId('mobile-nicklist-close').click();
     await expect(page.locator('.mobile-nicklist-overlay')).toHaveClass(/translate-x-full/);
 });

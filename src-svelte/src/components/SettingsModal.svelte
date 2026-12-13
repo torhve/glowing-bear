@@ -143,10 +143,12 @@
 
 <BaseDialog id="settings-modal" labelledby="settings-title">
   <div class="settings-modal-content flex flex-col max-h-[85vh]">
-    <div class="settings-header px-6 py-4 border-b border-border flex items-center justify-between">
-      <h2 id="settings-title" class="text-lg font-bold text-text">Settings</h2>
-      <div class="flex items-center space-x-2">
-        <span class="settings-version text-xs text-text-muted">{versionLine}</span>
+    <!-- The version line is long and wraps when the dialog is narrow. The gap keeps it off
+         the title, and the wrapped lines stay next to the close button. -->
+    <div class="settings-header px-6 py-4 border-b border-border flex items-center justify-between gap-4">
+      <h2 id="settings-title" class="shrink-0 text-lg font-bold text-text">Settings</h2>
+      <div class="flex min-w-0 items-center space-x-2">
+        <span class="settings-version text-xs text-text-muted text-end">{versionLine}</span>
         <button
           type="button"
           data-testid="settings-modal-close"

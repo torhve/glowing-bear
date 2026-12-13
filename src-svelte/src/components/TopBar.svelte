@@ -66,9 +66,9 @@
         <img src={asset('glowing-bear.svg')} alt="logo" class="app-logo w-5 h-5 flex-shrink-0" />
       {/if}
       {#if bufferListVisible}
-        <span data-testid="app-title" class="text-sm font-bold text-text">Glowing Bear</span>
+        <span data-testid="app-title" class="text-sm font-bold text-text whitespace-nowrap">Glowing Bear</span>
         {#if $weechatVersion.length > 0}
-          <span class="weechat-version text-xs text-text-muted">| WeeChat {$weechatVersion.join('.')}</span>
+          <span class="weechat-version hidden sm:inline text-xs text-text-muted whitespace-nowrap">| WeeChat {$weechatVersion.join('.')}</span>
         {/if}
       {:else}
         <BufferHotlist onBufferSelect={onBufferSelect} />
