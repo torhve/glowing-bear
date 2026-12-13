@@ -87,7 +87,7 @@
 
 </script>
 
-<div class="toast-stack fixed right-4 z-50 flex flex-col gap-2 max-w-sm" data-testid="toast-container">
+<div class="toast-stack fixed right-4 z-50 flex flex-col gap-2 max-w-sm font-ui" data-testid="toast-container">
   {#each _displayToasts as toast (toast.id)}
     <div
       class:toast-removing={_removing.has(toast.id)}

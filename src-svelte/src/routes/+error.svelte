@@ -15,7 +15,7 @@
   });
 </script>
 
-<div class="min-h-screen flex items-center justify-center p-4" data-testid="error-page">
+<div class="min-h-screen flex items-center justify-center p-4 font-ui" data-testid="error-page">
   <div class="bg-panel border border-border rounded p-6 max-w-md w-full space-y-3">
     <div class="flex items-center gap-2">
       <img src={asset('glowing-bear.svg')} class="w-5 h-5" alt="" />

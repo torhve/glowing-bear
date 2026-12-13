@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { connectToWeechat, waitForAppReady } from '../helpers/connection';
 import { openSettings, closeSettings } from '../helpers/settings';
+import { switchToBuffer } from '../helpers/buffers';
 import { setupEffectOrphanFilter } from '../helpers/pageerror';
 
 import { createConnectedPage } from '../fixtures/auth';
@@ -160,6 +161,29 @@ test('a family CSS accepts paints that family', async () => {
             expect(await paintedBodyFamilies(page), `${JSON.stringify(typed)} did not paint`)
                 .toEqual(familyList(typed));
         }).toPass({ timeout: 2000, intervals: [50] });
+    }
+
+    await input.fill('');
+    await expect(async () => {
+        expect(await paintedBodyFamilies(page)).toContain('monospace');
+    }).toPass({ timeout: 2000, intervals: [50] });
+});
+
+test('the family setting paints the chat and leaves the interface around it alone', async () => {
+    // A formatted buffer: a free buffer keeps its own fixed stack whatever the setting says.
+    await switchToBuffer(page, '#glowing-bear');
+    await openSettings(page);
+    const input = page.getByTestId('font-family-input');
+    const familiesOf = (testId: string) =>
+        page.getByTestId(testId).evaluate((el) => getComputedStyle(el).fontFamily).then(familyList);
+
+    await input.fill('Menlo, monospace');
+    await expect(async () => {
+        expect(await familiesOf('chat-messages'), 'the chat did not follow the setting')
+            .toEqual(familyList('Menlo, monospace'));
+    }).toPass({ timeout: 2000, intervals: [50] });
+    for (const testId of ['top-bar', 'buffer-list', 'settings-modal']) {
+        expect(await familiesOf(testId), `${testId} followed the chat font`).not.toContain('menlo');
     }
 
     await input.fill('');

@@ -195,7 +195,7 @@
           </div>
 
           <div>
-            <label for="font-family" class="block text-sm text-text-secondary mb-1 flex items-center gap-1"><Type size={14} class="shrink-0" />Font Family</label>
+            <label for="font-family" class="block text-sm text-text-secondary mb-1 flex items-center gap-1"><Type size={14} class="shrink-0" />Chat Font Family</label>
             <!--
               Not FormInput: this field shares the surface the selects and the textarea
               use, and FormInput would add hover, placeholder and transition classes plus

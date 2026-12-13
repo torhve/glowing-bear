@@ -1301,7 +1301,7 @@
     <!-- Format toolbar — shown via toggle button, hidden on any format action -->
     {#if showFormatToolbar}
       <div
-        class="format-toolbar"
+        class="format-toolbar font-ui"
         role="toolbar"
         aria-label="Text formatting"
         tabindex="-1"
@@ -1431,7 +1431,7 @@
       </button>
     </div>
     {#if composerNotice}
-      <p class="composer-notice px-2 pb-1 text-xs text-warning" role="status" aria-live="polite" data-testid="composer-notice">{composerNotice}</p>
+      <p class="composer-notice font-ui px-2 pb-1 text-xs text-warning" role="status" aria-live="polite" data-testid="composer-notice">{composerNotice}</p>
     {/if}
   </div>
 

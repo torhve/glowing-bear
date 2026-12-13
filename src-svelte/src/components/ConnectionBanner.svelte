@@ -66,7 +66,7 @@
 {#if $connectionBanner.kind !== 'none'}
   <div
     data-testid="connection-banner"
-    class="connection-banner flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-panel px-3 py-2 text-sm"
+    class="connection-banner flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-panel px-3 py-2 text-sm font-ui"
     role="status"
   >
     <div class="flex items-center gap-2 min-w-0" aria-live="polite">

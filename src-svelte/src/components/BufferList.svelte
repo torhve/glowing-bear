@@ -144,7 +144,7 @@
   }
 </script>
 
-<nav aria-label="Buffers" class="w-56 sm:w-48 lg:w-52 bg-panel border-r border-border flex flex-col" data-testid="buffer-list">
+<nav aria-label="Buffers" class="w-56 sm:w-48 lg:w-52 bg-panel border-r border-border flex flex-col font-ui" data-testid="buffer-list">
   <div class="buffer-list-header h-[var(--spacing-buffer-list-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-2">
     <div class="flex items-center space-x-1">
       <button

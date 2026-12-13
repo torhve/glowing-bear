@@ -89,7 +89,7 @@
 </script>
 
 {#if showNicklist && hasNicklist}
-  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
+  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden font-ui" data-testid="nicklist">
     <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
       <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
       {#if !isLive}
@@ -180,7 +180,7 @@
     </div>
   </aside>
 {:else if showNicklist && !hasNicklist && onClose}
-  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden" data-testid="nicklist">
+  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden font-ui" data-testid="nicklist">
     <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
       <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
       {#if onClose}
