@@ -26,29 +26,43 @@
     ...attrs
   }: Props = $props();
 
-  /* Build Tailwind class string for any variant + mode combination */
-  function badgeClassFor(variant: BadgeVariant, mode: BadgeMode): string {
-    const colors: Record<BadgeVariant, string> = {
-      default: 'surface-raised / border',
-      success: 'success / success',
-      warning: 'warning / warning',
-      danger: 'danger / danger'
-    };
-
-    const [bgColor, borderColor] = colors[variant].split(' / ');
-
-    switch (mode) {
-      case 'filled':
-        return `bg-${bgColor}/20 text-${bgColor}`;
-      case 'outline':
-        return `border border-${borderColor}/40 text-${borderColor}`;
-      case 'subtle':
-        return `bg-${bgColor}/5 text-${bgColor} outline outline-1 -outline-offset-1 outline-${borderColor}/15`;
-      case 'solid':
-        return `bg-${bgColor}/90 text-white`;
-      case 'bright':
-        return 'bg-violet-500 text-white';
+  // Every variant and mode, spelled out in full. Tailwind emits a class only
+  // when it can read the whole name in the source, so a name put together from
+  // pieces at run time has no CSS behind it. The subtle mode of the colored
+  // variants is a plain outline in the variant color, which is how it has
+  // always rendered. The default variant is neutral: it takes its color from
+  // the text, so it shows on any surface.
+  const BADGE_CLASSES: Record<BadgeVariant, Record<Exclude<BadgeMode, 'bright'>, string>> = {
+    default: {
+      filled: 'bg-text-secondary/20 text-text',
+      outline: 'border border-text-secondary/40 text-text-secondary',
+      subtle: 'bg-text-secondary/10 text-text outline outline-1 -outline-offset-1 outline-text-secondary/20',
+      solid: 'bg-text-secondary/90 text-surface'
+    },
+    success: {
+      filled: 'bg-success/20 text-success',
+      outline: 'border border-success/40 text-success',
+      subtle: 'text-success outline outline-1 -outline-offset-1 outline-success',
+      solid: 'bg-success/90 text-white'
+    },
+    warning: {
+      filled: 'bg-warning/20 text-warning',
+      outline: 'border border-warning/40 text-warning',
+      subtle: 'text-warning outline outline-1 -outline-offset-1 outline-warning',
+      solid: 'bg-warning/90 text-white'
+    },
+    danger: {
+      filled: 'bg-danger/20 text-danger',
+      outline: 'border border-danger/40 text-danger',
+      subtle: 'text-danger outline outline-1 -outline-offset-1 outline-danger',
+      solid: 'bg-danger/90 text-white'
     }
+  };
+
+  /* Look up the class string for a variant + mode combination */
+  function badgeClassFor(variant: BadgeVariant, mode: BadgeMode): string {
+    if (mode === 'bright') return 'bg-violet-500 text-white';
+    return BADGE_CLASSES[variant][mode];
   }
 
   /* Derive the active class string from variant and render mode */

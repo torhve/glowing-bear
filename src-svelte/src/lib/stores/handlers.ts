@@ -33,7 +33,7 @@ import {
     trimBufferLines,
     LINE_FLUSH_FALLBACK_MS,
 } from "#lib/stores/models.ts";
-import { tallyUnreadLine } from "#lib/unreadTally.ts";
+import { bufferWantsLine, tallyUnreadLine } from "#lib/unreadTally.ts";
 import { findFallbackEntry, getLastBuffer, recordLastBuffer, shouldResume } from "#lib/stores/bufferResume.ts";
 import { renameConversationDraft } from "#lib/stores/conversationDrafts.ts";
 import { addToast } from "#lib/toast.ts";
@@ -533,8 +533,7 @@ export function handleBufferLineAdded(message: ProtocolMessage) {
             // match the server policy (same fix as the API reducers).
             if (
                 !isRelayStatusBuffer(buffer) &&
-                lineMsg.notify_level >= 1 &&
-                buffer.notify >= (lineMsg.notify_level === 1 ? 2 : 1) &&
+                bufferWantsLine(buffer.notify, lineMsg.notify_level) &&
                 buffer.id !== activeId
             ) {
                 // Desktop notifications (popup) fire only when window is not focused,

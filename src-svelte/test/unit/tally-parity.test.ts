@@ -26,6 +26,7 @@ import type { BufferSnapshot, LineSnapshot } from '#lib/api/api-contracts.ts';
 import type { ApiBufferId, ApiLineId } from '#lib/api/api-ids.ts';
 import { apiBuffer, apiLine } from './apiFixtures.ts';
 import type { ProtocolMessage } from '#lib/types.ts';
+import { bufferWantsLine } from '#lib/unreadTally.ts';
 
 vi.mock('#lib/notifications.ts', async () => (await import('./helpers/mockNotifications.ts')).mockNotifications());
 vi.mock('#lib/windowFocus.ts', () => ({
@@ -38,7 +39,7 @@ const API_KEY = String(API_ID);
 
 interface Case {
     label: string;
-    /** The buffer's own notify setting: 0 none, 1 message, 2 highlight, 3 all. */
+    /** The buffer's own notify setting: 0 none, 1 highlight, 2 message, 3 all. */
     notify: 0 | 1 | 2 | 3;
     /** The line's notify level: 0 backfill, 1 message, 2 private, 3 highlight. */
     notifyLevel: 0 | 1 | 2 | 3;
@@ -62,8 +63,8 @@ interface Counters {
 
 const CASES: Case[] = [
     { label: 'channel message, notify all', notify: 3, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
-    { label: 'channel message, notify highlight-only', notify: 2, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
-    { label: 'channel message, notify message-only', notify: 1, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
+    { label: 'channel message, notify message', notify: 2, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
+    { label: 'channel message, notify highlight-only', notify: 1, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
     { label: 'channel message, notify none', notify: 0, notifyLevel: 1, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
     { label: 'backfill line, notify level 0', notify: 3, notifyLevel: 0, highlight: false, bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
     { label: 'PM in a query buffer', notify: 3, notifyLevel: 2, highlight: false, bufferType: 'query', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true },
@@ -190,6 +191,62 @@ describe('the unread tally means the same thing on both transports', () => {
 
             expect(api, `${c.label}\nlegacy: ${JSON.stringify(legacy)}\napi:    ${JSON.stringify(api)}`)
                 .toEqual(legacy);
+        });
+    }
+});
+
+/**
+ * What the badge counter does for each buffer notify setting.
+ *
+ * The parity above says only that the two transports agree, so the values are
+ * pinned here. They follow WeeChat's own `gui_hotlist_check_buffer_notify`: a
+ * message enters the hotlist at level 2 or 3, a private message or a highlight
+ * at anything but none. A buffer WeeChat keeps out of its hotlist must not get
+ * a badge here.
+ */
+describe('the badge counter follows the buffer notify setting', () => {
+    const rows: Array<[string, Case['notify'], Case['notifyLevel'], boolean, number]> = [
+        ['a message, notify all', 3, 1, false, 1],
+        ['a message, notify message', 2, 1, false, 1],
+        ['a message, notify highlight-only', 1, 1, false, 0],
+        ['a message, notify none', 0, 1, false, 0],
+        ['a highlight, notify highlight-only', 1, 3, true, 1],
+        ['a highlight, notify none', 0, 3, true, 0],
+    ];
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        buffers.set({});
+        activeBufferId.set('');
+    });
+
+    for (const [label, notify, notifyLevel, highlight, expected] of rows) {
+        it(label, () => {
+            const c: Case = {
+                label, notify, notifyLevel, highlight,
+                bufferType: 'channel', plugin: 'irc', active: false, syncing: false, boundaryKnown: true, displayed: true,
+            };
+            expect(legacyTally(c).localUnread).toBe(expected);
+            expect(apiTally(c).localUnread).toBe(expected);
+        });
+    }
+});
+
+/**
+ * The notify gate itself, for every buffer setting and line level. Rows are the
+ * buffer notify setting (0 none, 1 highlight, 2 message, 3 all), columns the
+ * line level (0 backfill, 1 message, 2 private, 3 highlight).
+ */
+describe('bufferWantsLine follows the WeeChat hotlist rule', () => {
+    const table: Record<0 | 1 | 2 | 3, [boolean, boolean, boolean, boolean]> = {
+        0: [false, false, false, false],
+        1: [false, false, true, true],
+        2: [false, true, true, true],
+        3: [false, true, true, true],
+    };
+    for (const notify of [0, 1, 2, 3] as const) {
+        it(`notify ${notify}`, () => {
+            expect([0, 1, 2, 3].map((level) => bufferWantsLine(notify, level))).toEqual(table[notify]);
         });
     }
 });

@@ -36,7 +36,7 @@ import type {
 } from '#lib/api/api-contracts.ts';
 import type { ApiBufferId } from '#lib/api/api-ids.ts';
 import { isServerHiddenLine } from '#lib/api/api-mapping.ts';
-import { tallyUnreadLine } from '#lib/unreadTally.ts';
+import { bufferWantsLine, tallyUnreadLine } from '#lib/unreadTally.ts';
 import { isRootGroup, nickGroupKey } from '#lib/nicklistGroup.ts';
 
 /** Central conversion: store key for an API buffer id. */
@@ -386,8 +386,7 @@ function alertForLine(buffer: BufferData, line: LineSnapshot, activeId: string):
     // require at least 'highlight' (1). The legacy client compared the two
     // scales directly, which muted 'highlight' buffers entirely — corrected
     // now that the API reports the buffer notify level.
-    if (line.notifyLevel < 1) return;
-    if (buffer.notify < (line.notifyLevel === 1 ? 2 : 1)) return;
+    if (!bufferWantsLine(buffer.notify, line.notifyLevel)) return;
     if (buffer.id === activeId) return;
     const isPrivateMessage = line.tags.includes('notify_private');
     const isPrivate = buffer.type === 'private' || buffer.type === 'query';
