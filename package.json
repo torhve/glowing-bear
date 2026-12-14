@@ -4,6 +4,9 @@
   "version": "0.27.1",
   "description": "Glowing Bear — A web client for WeeChat",
   "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "workspaces": [
     "packages/*"
   ],
@@ -47,7 +50,7 @@
     "test:e2e:webkit": "GB_WEBKIT=1 E2E_HTML_REPORT=../../playwright-report-webkit playwright test --config=src-svelte/e2e/playwright.config.ts --project=webkit",
     "test:e2e:watch": "playwright test --ui --config=src-svelte/e2e/playwright.config.ts",
     "test:e2e:debug": "playwright test --debug --config=src-svelte/e2e/playwright.config.ts",
-    "irc:server": "npx tsx test/irc-server/index.ts",
+    "irc:server": "npx tsx src-svelte/test/irc-server/index.ts",
     "irc:start": "bash test/fixtures/gbtest/start.sh",
     "irc:stop": "bash test/fixtures/gbtest/stop.sh",
     "wc5:build": "bash test/fixtures/gbtest5/build.sh",

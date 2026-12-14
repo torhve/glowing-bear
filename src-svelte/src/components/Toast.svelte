@@ -114,9 +114,11 @@
           {/if}
         </div>
         <button
+          type="button"
           onclick={() => handleClose(toast.id)}
           class="text-text-secondary/60 hover:text-text flex-shrink-0 transition-colors"
           data-testid="toast-close"
+          aria-label="Dismiss"
         >
           <X size={16} />
         </button>
@@ -125,7 +127,7 @@
             {#each toast.buttons as btn, i (btn.text + i)}
               <button
                 onclick={() => btn.action()}
-                class="px-3 py-1 text-xs font-medium rounded bg-accent text-white hover:bg-accent-hover btn-glow"
+                class="px-3 py-1 text-xs font-medium rounded bg-accent-strong text-white hover:bg-accent-strong-hover btn-glow"
                 data-toast-action
                 data-testid={`toast-${btn.text.toLowerCase()}-button`}
               >

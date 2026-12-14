@@ -30,10 +30,10 @@
   {#if windowsTauri}
     <div class="tauri-titlebar h-8 bg-surface-raised border-b border-border flex items-center justify-end px-2 space-x-1 flex-shrink-0" data-tauri-drag-region>
       <div data-tauri-drag-region="false">
-        <button onclick={() => minimizeWindow()} class="px-2 py-1 text-sm text-text-secondary hover:text-white hover:bg-danger rounded" title="Minimize" data-testid="minimize-button"><Minimize2 size={14} /></button>
+        <button onclick={() => minimizeWindow()} class="px-2 py-1 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded" title="Minimize" data-testid="minimize-button"><Minimize2 size={14} /></button>
       </div>
       <div data-tauri-drag-region="false">
-        <button onclick={() => toggleMaximizeWindow()} class="px-2 py-1 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded" title="Maximize" data-testid="maximize-button"><Maximize2 size={14} /></button>
+        <button onclick={() => toggleMaximizeWindow()} class="px-2 py-1 text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded" title="Maximize" data-testid="maximize-button"><Maximize2 size={14} /></button>
       </div>
       <div data-tauri-drag-region="false">
         <button onclick={() => closeWindow()} class="px-2 py-1 text-sm text-text-secondary hover:text-white hover:bg-danger rounded" title="Close" data-testid="close-button"><X size={14} /></button>

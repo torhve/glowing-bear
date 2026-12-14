@@ -103,7 +103,7 @@ test("swipe right from nicklist overlay closes it on mobile", async () => {
     );
 
     // Close nicklist using its close button (swipe-right-from-chat no longer closes nicklist)
-    await browserPage.getByTestId("nicklist-close-button").click();
+    await browserPage.getByTestId("mobile-nicklist-close").click();
 
     // Nicklist should be closed (translate-x-full means hidden)
     await expect(browserPage.locator(".mobile-nicklist-overlay")).toHaveClass(
@@ -214,7 +214,7 @@ test("the top bar opens the nicklist drawer and the drawer closes itself", async
     // z-50`, so once it is open it covers the top bar and its button — tapping that button
     // again is not something a reader on a phone can do, and the assertion used to pass only
     // when Playwright's click landed mid-slide, before the drawer reached the button.
-    await browserPage.getByTestId("nicklist-close-button").click();
+    await browserPage.getByTestId("mobile-nicklist-close").click();
     await expect(browserPage.locator(".mobile-nicklist-overlay")).toHaveClass(
         /translate-x-full/,
     );

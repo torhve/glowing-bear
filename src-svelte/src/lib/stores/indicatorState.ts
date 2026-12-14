@@ -69,16 +69,20 @@ export const unreadSummary = selectiveDerived<{ unread: number; notifications: n
  * Depends on `currentBuffer` rather than the buffer map: the name and topic in
  * the title belong to the buffer on screen, and `currentBuffer` is selective, so
  * traffic in a background buffer cannot recompute this part.
+ *
+ * The number in front is every unread line plus the notifications. With
+ * `titleCountsUnread` off it is the notifications alone, so a tab says `(2)`
+ * only when two lines ask for attention, which is what the AngularJS client did.
  */
 export const documentTitle = selectiveDerived<string>(
-    [unreadSummary, currentBuffer] as never,
+    [unreadSummary, currentBuffer, settings] as never,
     () => {
         const active = get(currentBuffer);
         const bufferName = active?.shortName || active?.fullName || '';
         const topic = active?.rtitle || '';
         const totals = get(unreadSummary);
-        const totalUnread = totals.unread + totals.notifications;
-        const prefix = totalUnread > 0 ? `(${totalUnread}) ` : '';
+        const count = get(settings).titleCountsUnread ? totals.unread + totals.notifications : totals.notifications;
+        const prefix = count > 0 ? `(${count}) ` : '';
         return `${prefix}Glowing Bear - ${bufferName}${topic ? ` - ${topic}` : ''}`;
     },
     (a, b) => a === b,

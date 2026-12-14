@@ -148,7 +148,7 @@ export async function closeMobileOverlay(page: Page) {
             .getAttribute("class");
         if (overlayClass?.includes("translate-x-0")) {
             await page
-                .getByTestId("nicklist-close-button")
+                .getByTestId("mobile-nicklist-close")
                 .click()
                 .catch(() => {});
         }

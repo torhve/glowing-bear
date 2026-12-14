@@ -161,6 +161,18 @@ test.describe('Type to Focus (Slack-style input capture)', () => {
         await page.setViewportSize({ width: 1280, height: 720 });
     });
 
+    test('should leave Space to a focused button', async () => {
+        const input = page.getByTestId('message-input');
+        await expect(input).toBeVisible({ timeout: 5000 });
+
+        // Space presses the button that has focus, it is not text for the composer
+        await page.getByTestId('settings-button').focus();
+        await page.keyboard.press('Space');
+
+        await expect(page.getByTestId('settings-modal-close')).toBeVisible();
+        await expect(input).toHaveValue('');
+    });
+
     test('should handle multiple sequential keystrokes outside the input', async () => {
         const input = page.getByTestId('message-input');
         await expect(input).toBeVisible({ timeout: 5000 });

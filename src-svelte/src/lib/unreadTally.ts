@@ -30,6 +30,11 @@ import type { BufferData } from '#lib/types.ts';
  *   `getEffectiveUnread` max-merges the local tally with hotlist counts, so
  *   baseline-covered lines cannot inflate the badge while lines that raced past
  *   the baseline still badge (alert ⇒ badge invariant).
+ * - The badge counter does follow the buffer's own notify setting, the way
+ *   WeeChat's `gui_hotlist_check_buffer_notify` does: a message needs level 2
+ *   or 3, a private message or a highlight needs anything but none. Without
+ *   this a channel set to highlights only was badged for every message, while
+ *   WeeChat kept it out of the hotlist.
  * - `unread` and `notification` are the read-boundary counters, and they stay
  *   deferred while the sync phase is open with an unknown boundary: they are
  *   the input to boundary resolution, and the hotlist baseline is authoritative
@@ -45,6 +50,20 @@ import type { BufferData } from '#lib/types.ts';
  * level in buffer snapshots and `buffer_notify_changed` events, which set it; on
  * 4.10.1 it stays 'all' and hotlist baselines correct the counts.
  */
+/**
+ * Does the buffer's own notify setting let a line of this level notify?
+ *
+ * WeeChat's `gui_hotlist_check_buffer_notify`: a message (level 1) needs the
+ * buffer at 'message' (2) or 'all' (3), a private message or a highlight
+ * (level 2 or 3) needs anything but 'none' (0). A level 0 line is backfill
+ * here and never notifies. The badge tally and the alert path of both
+ * transports ask this one function, so the rule cannot drift between them.
+ */
+export function bufferWantsLine(notify: number, notifyLevel: number): boolean {
+    if (notifyLevel < 1) return false;
+    return notify >= (notifyLevel === 1 ? 2 : 1);
+}
+
 export function tallyUnreadLine(
     buffer: BufferData,
     line: { notifyLevel: number; highlight: boolean },
@@ -54,7 +73,7 @@ export function tallyUnreadLine(
     if (isRelayStatusBuffer(buffer)) return;
     if (buffer.id === activeId) return;
 
-    if (line.notifyLevel >= 1) {
+    if (bufferWantsLine(buffer.notify, line.notifyLevel)) {
         buffer.localUnread = (buffer.localUnread || 0) + 1;
         sawUnreadLine(buffer.id);
     }

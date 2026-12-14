@@ -12,7 +12,6 @@
   import Nicklist from '#components/Nicklist.svelte';
   import Toast from '#components/Toast.svelte';
   import ContentSearchModal from '#components/ContentSearchModal.svelte';
-  import X from '@lucide/svelte/icons/x';
   import { settings, updateSettings } from '#lib/stores/settings.ts';
   import { applyConfiguredTheme, startThemeFollow, themeSlotsKey, themeStore } from '#lib/stores/theme.ts';
   import { get } from 'svelte/store';
@@ -26,7 +25,7 @@
   import { setHistoryOutcome } from '#lib/stores/historyState.ts';
   import { initNotifications, onDisconnect, refreshIndicators, startIndicatorOwner } from '#lib/notifications.ts';
   import { parseRelayUrl, isPopoverOpen, bufferHasNicklist, captureBufferAppearance, waitForFreshBuffer, scriptInstalled } from '#lib/utils.ts';
-  import { isTypingTarget } from '#lib/domFocus.ts';
+  import { controlOwnsKey, isTypingTarget } from '#lib/domFocus.ts';
   import { addToast, toastStore } from '#lib/toast.ts';
   import { showWindow } from '#lib/tauriWindow.ts';
   import { setChatScrollCommands } from '#lib/chatScrollContext.ts';
@@ -390,6 +389,13 @@
         lastEscapeTime = 0;
         return;
       }
+      // An open phone overlay takes Escape the same way: the key closes it, and it
+      // is no tap on the chat underneath.
+      if (isMobileState && (showBufferList || nicklistOpenOnMobile)) {
+        hideBufferListOnMobile();
+        lastEscapeTime = 0;
+        return;
+      }
 
       // Always blur the input so subsequent Alt shortcuts (e.g. Alt+1 quick key) work
       const input = composer.current;
@@ -552,6 +558,9 @@
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (isTypingTarget()) return;
     if (isPopoverOpen()) return;
+    // Space belongs to the control that has focus. Every other printable key is
+    // text for the composer, also right after a click on a button or a row.
+    if (e.key === ' ' && controlOwnsKey(e.target instanceof Element ? e.target : null)) return;
     const input = composer.current;
     if (!input) return;
     e.preventDefault();
@@ -761,30 +770,41 @@
 {:else}
   <div class="main-layout h-dvh flex flex-col bg-bg" data-testid="chat-view">
     <TopBar isMobile={isMobileState} bufferListOpen={showBufferList} onBufferListToggle={toggleBufferListOnMobile} onBufferSelect={hideBufferListOnMobile} onSearchOpen={showBufferListOnMobile} onNicklistToggle={() => { if (isMobile()) { nicklistOpenOnMobile = !nicklistOpenOnMobile; if (nicklistOpenOnMobile) showBufferList = false; } else updateSettings({ showNicklist: !$settings.showNicklist }); }} />
-    <div class="main-content flex-1 flex overflow-hidden">
-      {#if showBufferList || !isMobileState}
+    <div class="main-content relative flex-1 flex overflow-hidden">
+      {#if !isMobileState}
         <BufferList altKeyPressed={_altKeyPressed} onBufferSelect={hideBufferListOnMobile} />
+      {:else if showBufferList}
+        <!-- On a phone the list lies over the chat. Inline it took most of the
+             width and left the messages a strip of a few words per line. A tap
+             on the dimmed chat closes it, like the logo, a swipe to the left and
+             Escape. The dimmed strip sits beside the panel, not under it, so a
+             tap anywhere on it reaches the close button. -->
+        <div class="mobile-buffer-list-layer absolute inset-0 z-40 flex">
+          <div class="mobile-buffer-list-overlay flex w-72 max-w-[85vw] shadow-xl [&>*]:w-full">
+            <BufferList altKeyPressed={_altKeyPressed} onBufferSelect={hideBufferListOnMobile} />
+          </div>
+          <button
+            type="button"
+            onclick={hideBufferListOnMobile}
+            data-testid="buffer-list-close"
+            aria-label="Close buffer list"
+            class="mobile-buffer-list-backdrop flex-1 bg-black/40"
+          ></button>
+        </div>
       {/if}
-      <div class="chat-area flex-1 flex flex-col min-w-0">
+      <!-- The open phone list covers the chat, so the keyboard must not reach it. -->
+      <main inert={isMobileState && showBufferList} class="chat-area flex-1 flex flex-col min-w-0">
         <ConnectionBanner onEditConnection={() => { editingConnection = true; }} onLeave={() => { editingConnection = false; disconnect(); }} />
         <ChatView onCommands={(commands: ChatScrollCommands | null) => { chatScrollCommands.current = commands; }} />
         <InputBar />
-      </div>
+      </main>
       {#if $settings.showNicklist && !isMobileState && hasCurrentBufferNicklist}
         <Nicklist />
       {/if}
       <!-- Desktop nicklist rendered inline -->
       {#if isMobileState && (hasCurrentBufferNicklist || $settings.alwaysnicklist)}
-        <div class="mobile-nicklist-overlay fixed top-0 right-0 bottom-0 h-screen w-52 sm:w-28 lg:w-30 z-50 transition-transform duration-200 ease-out {nicklistOpenOnMobile ? 'translate-x-0' : 'translate-x-full'}">
-          <button
-            onclick={() => { nicklistOpenOnMobile = false; }}
-            data-testid="nicklist-close-button"
-            class="mobile-nicklist-close absolute top-1 left-2 z-10 px-2 py-1 text-sm text-text-secondary hover:text-white hover:bg-surface-raised rounded"
-            title="Close nicklist"
-          >
-            <X size={16} />
-          </button>
-          <div class="mobile-nicklist-container h-full bg-panel border-l border-border flex flex-col overflow-hidden">
+        <div inert={!nicklistOpenOnMobile} class="mobile-nicklist-overlay fixed top-0 right-0 bottom-0 w-52 z-50 transition-transform duration-200 ease-out {nicklistOpenOnMobile ? 'translate-x-0' : 'translate-x-full'}">
+          <div class="mobile-nicklist-container h-full bg-panel border-l border-border flex flex-col overflow-hidden [&>*]:w-full">
             <Nicklist forceShow={true} onClose={() => { nicklistOpenOnMobile = false; }} />
           </div>
         </div>

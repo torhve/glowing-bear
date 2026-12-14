@@ -126,11 +126,55 @@ test.describe('Connection Form', () => {
         await fillInput(page, 'host-input', 'localhost');
         await fillInput(page, 'port-input', '9010');
         await fillInput(page, 'password-input', 'testpassword123');
-        // Move focus off the form by clicking an accordion summary outside the form
-        await page.locator('summary').nth(1).click();
+        // Move focus off the form by clicking the page heading, which is no control
+        await page.getByRole('heading', { name: 'Glowing Bear' }).click();
         await page.keyboard.press('Enter');
         await expect(page.getByTestId('connect-button')).toBeDisabled({ timeout: 5000 });
         await expect(page.getByTestId('chat-view')).toBeVisible({ timeout: 45000 });
+    });
+
+    test('does not connect on Enter with a modifier', async ({ page }) => {
+        await fillInput(page, 'host-input', 'localhost');
+        await fillInput(page, 'port-input', '9010');
+        await fillInput(page, 'password-input', 'testpassword123');
+        await page.getByRole('heading', { name: 'Glowing Bear' }).click();
+        // A connect would disable the button at once: the status is set in the key handler.
+        for (const key of ['Control+Enter', 'Shift+Enter', 'Alt+Enter']) {
+            await page.keyboard.press(key);
+            await expect(page.getByTestId('connect-button')).toBeEnabled();
+        }
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('chat-view')).toBeVisible({ timeout: 45000 });
+    });
+
+    test('leaves Enter and Space to the control that has focus', async ({ page }) => {
+        // A space is part of a password like any other character.
+        await page.getByTestId('password-input').focus();
+        await page.keyboard.type('two words');
+        await expect(page.getByTestId('password-input')).toHaveValue('two words');
+        await fillInput(page, 'password-input', '');
+
+        // Space toggles a checkbox.
+        const savePasswordCheck = page.getByTestId('savepassword-checkbox');
+        await savePasswordCheck.focus();
+        await page.keyboard.press('Space');
+        await expect(savePasswordCheck).toBeChecked();
+        await page.keyboard.press('Space');
+        await expect(savePasswordCheck).not.toBeChecked();
+
+        // Enter on the eye shows the password instead of connecting.
+        await page.getByTestId('toggle-password-visibility').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('password-input')).toHaveAttribute('type', 'text');
+
+        // Enter opens a help section instead of connecting.
+        const usage = page.locator('details', { has: page.locator('summary', { hasText: 'Usage instructions' }) });
+        await expect(usage).not.toHaveAttribute('open', '');
+        await usage.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        await expect(usage).toHaveAttribute('open', '');
+        await expect(page.getByTestId('host-input')).toBeVisible();
+        await expect(page.getByTestId('error-message')).toHaveCount(0);
     });
 
     test('should connect when pressing Enter while password field is focused', async ({ page }) => {

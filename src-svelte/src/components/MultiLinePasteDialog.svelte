@@ -95,7 +95,7 @@
         type="button"
         bind:this={separateButtonRef}
         onclick={onSeparate}
-        class="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded text-sm font-medium transition-colors"
+        class="px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover text-white rounded text-sm font-medium transition-colors"
         data-testid="multiline-paste-separate"
         aria-keyshortcuts="Enter"
       >

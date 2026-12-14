@@ -51,7 +51,7 @@
       href={resolve('/')}
       data-sveltekit-reload
       data-testid="error-home-link"
-      class="inline-block px-4 py-2 bg-accent hover:bg-accent-hover text-white font-medium rounded transition-colors"
+      class="inline-block px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover text-white font-medium rounded transition-colors"
     >Back to Glowing Bear</a>
   </div>
 </div>

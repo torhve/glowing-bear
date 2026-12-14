@@ -92,7 +92,7 @@
         data-testid="connection-banner-retry"
         onclick={handleRetry}
         disabled={!$connectionBanner.canRetry || $connectionBanner.attemptInFlight}
-        class="flex items-center gap-1.5 rounded px-2 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-secondary"
+        class="flex items-center gap-1.5 rounded px-2 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-secondary"
         title="{primaryLabel}"
       >
         <RefreshCw size={14} />
@@ -103,7 +103,7 @@
         type="button"
         data-testid="connection-banner-edit"
         onclick={() => onEditConnection?.()}
-        class="flex items-center gap-1.5 rounded px-2 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors"
+        class="flex items-center gap-1.5 rounded px-2 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors"
         title="Edit connection settings"
       >
         <Pencil size={14} />

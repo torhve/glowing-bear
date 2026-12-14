@@ -28,14 +28,16 @@
     <button
       onclick={() => handleItemClick(entry)}
       data-testid="hotlist-buffer-item"
-      class="flex items-center gap-0.5 text-xs whitespace-nowrap cursor-pointer hover:text-white px-0.5 rounded {entry.notification > 0 ? 'text-danger font-semibold' : 'text-text-secondary'}"
+      class="flex items-center gap-0.5 text-xs whitespace-nowrap cursor-pointer hover:text-text px-0.5 rounded {entry.notification > 0 ? 'text-danger font-semibold' : 'text-text-secondary'}"
     >
       <span class="truncate max-w-[3rem]">{truncateName(entry.shortName)}</span>
+      <!-- Same rule as the list badge: highlights and private messages are
+           counted alone and in red, plain unread lines keep the row's color. -->
       <span
         data-testid="hotlist-count"
-        class="font-medium {entry.notification > 0 ? 'text-danger' : 'text-accent'}"
+        class="font-medium {entry.notification > 0 ? 'text-danger' : ''}"
       >
-        ({entry.notification + entry.unread})
+        ({entry.notification > 0 ? entry.notification : entry.unread})
       </span>
     </button>
   {/each}

@@ -6,7 +6,8 @@
   import { addToast } from '#lib/toast.ts';
   import { isWindowsTauri } from '#lib/tauriWindow.ts';
 
-  import { parseRelayUrl, makeKeyboardActivatable } from '#lib/utils.ts';
+  import { isPopoverOpen, parseRelayUrl } from '#lib/utils.ts';
+  import { controlOwnsKey } from '#lib/domFocus.ts';
   import { hasNamedConnectionError } from '#lib/utils/connectionFailure.ts';
   import { asset } from '$app/paths';
   import Zap from '@lucide/svelte/icons/zap';
@@ -208,13 +209,30 @@
       updateSettings({ savepassword: false, password: '' });
     }
   }
+
+  // Enter anywhere on the page connects, unless the key belongs to a control.
+  // A field has its own Enter handler, and a button, a link or a summary keeps
+  // its Enter and Space, so a space can be typed and a checkbox toggled. The
+  // listener sits on the window because focus rests on the body after a click
+  // on plain text, and a key pressed there never passes through the page div.
+  // It skips the cases the Connect button would refuse, a key with a modifier,
+  // an IME composition and an open dialog, which owns its own Enter.
+  function handlePageKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if ($connectionState.status === 'connecting' || hostInvalid) return;
+    if (isPopoverOpen()) return;
+    if (controlOwnsKey(e.target instanceof Element ? e.target : null)) return;
+    e.preventDefault();
+    void handleConnect();
+  }
 </script>
 
-<div
-  role="presentation"
+<svelte:window onkeydown={handlePageKeydown} />
+
+<main
   class="connection-page min-h-[100vh] min-h-dvh flex flex-col overflow-y-scroll"
   style:background="linear-gradient(in oklab 135deg, var(--gb-bg), color-mix(in oklab, var(--gb-bg) 90%, var(--gb-accent)))"
-  onkeydown={makeKeyboardActivatable(() => { if (!['INPUT','TEXTAREA','SELECT'].includes((document.activeElement as HTMLElement).tagName)) handleConnect(); })}
 >
   <TauriTitlebar variant="standalone" />
   <div class="connection-content flex-1 flex items-start justify-center px-4 pt-6">
@@ -284,6 +302,7 @@
             <button
               type="button"
               data-testid="toggle-password-visibility"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               onclick={() => showPassword = !showPassword}
               class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text transition-colors"
             >
@@ -307,7 +326,7 @@
           />
           <Lock size={16} class="text-text-secondary flex-shrink-0" />
           <label for="tls" class="text-sm text-text">
-            Encryption. <strong class="text-white">Strongly recommended!</strong>
+            Encryption. <strong class="text-text">Strongly recommended!</strong>
           </label>
         </div>
 
@@ -376,7 +395,7 @@
                 data-testid="protocol-recovery-auto"
                 onclick={() => switchProtocol('auto')}
                 disabled={$connectionState.status === 'connecting'}
-                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors disabled:opacity-40"
+                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors disabled:opacity-40"
               >
                 Switch to Auto and reconnect
               </button>
@@ -385,7 +404,7 @@
                 data-testid="protocol-recovery-other"
                 onclick={() => switchProtocol(otherProtocol)}
                 disabled={$connectionState.status === 'connecting'}
-                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-white hover:bg-surface-raised transition-colors disabled:opacity-40"
+                class="rounded border border-border px-2.5 py-1 text-text-secondary hover:text-text hover:bg-surface-raised transition-colors disabled:opacity-40"
               >
                 Switch to {otherLabel} and reconnect
               </button>
@@ -427,7 +446,7 @@
           data-testid="connect-button"
           type="submit"
           disabled={$connectionState.status === 'connecting' || hostInvalid}
-          class="w-full px-4 py-2 bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded transition-colors btn-glow"
+          class="w-full px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded transition-colors btn-glow"
         >
           {#if $connectionState.status === 'connecting'}
             <Loader2 size={16} class="inline-block mr-1 animate-spin" />
@@ -457,7 +476,7 @@
           data-info-section="about"
         >
           <summary
-            class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors"
+            class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors"
           >
             <img src={asset('glowing-bear.svg')} class="w-4 h-4" alt="" />About
           </summary>
@@ -468,7 +487,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="connection">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Settings2 size={14} />Connection settings
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -476,7 +495,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="getting-started">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Rocket size={14} />Getting Started
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -485,7 +504,7 @@
         </details>
         {#if isWindowsTauri()}
           <details class="info-accordion bg-panel rounded border border-border" data-info-section="flags">
-            <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+            <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
               <Globe size={14} />Flag emoji rendering on Windows
             </summary>
             <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -494,7 +513,7 @@
           </details>
         {/if}
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="usage">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Keyboard size={14} />Usage instructions
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-3">
@@ -562,7 +581,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="install">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Download size={14} />Install app
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -570,7 +589,7 @@
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="get-involved">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:text-white transition-colors">
+          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <MessageCircle size={14} />Get involved
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
@@ -580,4 +599,4 @@
       </div>
     </div>
   </div>
-</div>
+</main>

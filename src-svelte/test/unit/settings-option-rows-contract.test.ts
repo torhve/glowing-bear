@@ -51,7 +51,7 @@ const SPAN_CLASS = ['flex', 'gap-2', 'items-center', 'settings-option-label', 't
 const CHECKBOX_CLASS = ['h-4', 'w-4'];
 
 /**
- * The checkboxes that carry a `data-testid`. Six do, and an E2E spec reads each one through
+ * The checkboxes that carry a `data-testid`. Seven do, and an E2E spec reads each one through
  * that id. A row without one renders no attribute at all.
  */
 const TESTID_BY_KEY: Record<string, string> = {
@@ -59,11 +59,12 @@ const TESTID_BY_KEY: Record<string, string> = {
     enableFormatting: 'enableFormatting-checkbox',
     enableEmojify: 'enableEmojify-checkbox',
     useFavico: 'favico-checkbox',
+    titleCountsUnread: 'title-counts-unread-checkbox',
     soundnotification: 'sound-checkbox',
     warnDuplicateLinks: 'warn-duplicate-links',
 };
 
-/** The 13 checkbox rows that are always present: setting key and the `id` the label points at. */
+/** The 14 checkbox rows that are always present: setting key and the `id` the label points at. */
 const CHECKBOX_ROWS: Array<[keyof Settings, string]> = [
     ['showNicklist', 'show-nicklist'],
     ['noembed', 'noembed'],
@@ -76,6 +77,7 @@ const CHECKBOX_ROWS: Array<[keyof Settings, string]> = [
     ['enableEmojify', 'enable-emojify'],
     ['warnDuplicateLinks', 'warn-duplicate-links'],
     ['useFavico', 'use-favico'],
+    ['titleCountsUnread', 'title-counts-unread'],
     ['soundnotification', 'sound-notification'],
     ['savepassword', 'save-password'],
 ];
@@ -116,7 +118,7 @@ describe('the checkbox rows', () => {
             expect(tokens(input), String(key)).toEqual(CHECKBOX_CLASS);
             expect(input!.getAttribute('data-settings-checkbox'), String(key)).toBe(String(key));
 
-            // The test ids are the E2E surface, and only six rows have one.
+            // The test ids are the E2E surface, and only seven rows have one.
             expect(input!.getAttribute('data-testid'), String(key)).toBe(TESTID_BY_KEY[String(key)] ?? null);
         }
     });

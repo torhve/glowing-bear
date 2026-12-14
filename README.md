@@ -175,7 +175,7 @@ is reused and a reconfigured listener looks unchanged.
 
 ### Prerequisites
 
-- **Node.js** (v20+)
+- **Node.js** 22.22.2 or a later 22, 24.15 or a later 24, or 26 and newer
 - **Rust/Cargo** — only needed if building Tauri desktop apps
 
 ### Daily Development

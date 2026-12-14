@@ -204,13 +204,13 @@ describe('per-batch indicators and local-unread tally', () => {
             ],
         } as unknown as ProtocolMessage);
 
-        // The badge tally is not gated by the buffer's notify setting (only the
-        // server-count unread/notification are), so the muted buffer counts too.
+        // The badge tally follows the buffer's notify setting, like the
+        // server-count unread/notification do, so the muted buffer stays out.
         const unreadIds = get(localUnreadBuffers);
-        expect([...unreadIds].sort()).toEqual(['0x100', '0x200', '0x300']);
+        expect([...unreadIds].sort()).toEqual(['0x100', '0x200']);
         expect(get(buffers)['0x100']!.localUnread).toBe(2);
         expect(get(buffers)['0x200']!.localUnread).toBe(2);
-        expect(get(buffers)['0x300']!.localUnread).toBe(1);
+        expect(get(buffers)['0x300']!.localUnread).toBe(0);
     });
 
     it('does not touch the indicators when no line in the batch is alert-eligible', () => {

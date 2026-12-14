@@ -60,7 +60,7 @@
         data-testid="topic-modal-close-button"
         popovertarget="topic-modal"
         popovertargetaction="hide"
-        class="px-4 py-2 bg-accent hover:bg-accent-hover text-white rounded text-sm font-medium transition-colors"
+        class="px-4 py-2 bg-accent-strong hover:bg-accent-strong-hover text-white rounded text-sm font-medium transition-colors"
       >
         <Check size={16} class="inline-block mr-1" />
         Close

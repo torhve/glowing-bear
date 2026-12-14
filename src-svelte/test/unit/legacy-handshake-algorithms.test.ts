@@ -125,18 +125,24 @@ function lastSocket(): HandshakeSocket {
     return socket;
 }
 
+// The real clock, taken before any test installs fake timers.
+const realSetTimeout = globalThis.setTimeout;
+const realNow = Date.now;
+
 /**
- * Run the connect() chain until `done` holds or the round cap is reached.
- * Every step up to the init send is a microtask or a Web Crypto promise, and
- * fake timers keep the 5 ms init settle and the 10 s request timeouts from
- * firing mid-assertion. A cap hit falls through to the assertions, which name
- * what they expected.
+ * Run the connect() chain until `done` holds or the deadline passes.
+ * Fake timers keep the 5 ms init settle and the 10 s request timeouts from
+ * firing mid-assertion. A Web Crypto promise settles when its worker thread
+ * is done, which no number of microtask rounds can promise, so each round
+ * also waits a real millisecond. A deadline hit falls through to the
+ * assertions, which name what they expected.
  */
-async function flushUntil(done: () => boolean, maxRounds = 200) {
-    for (let i = 0; i < maxRounds; i++) {
-        if (done()) return;
-        await Promise.resolve();
+async function flushUntil(done: () => boolean, timeoutMs = 5000) {
+    const deadline = realNow() + timeoutMs;
+    while (!done() && realNow() < deadline) {
         await vi.advanceTimersByTimeAsync(0);
+        if (done()) return;
+        await new Promise((resolve) => realSetTimeout(resolve, 1));
     }
 }
 

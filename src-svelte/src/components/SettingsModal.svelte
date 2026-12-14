@@ -32,6 +32,7 @@
   import SmilePlus from '@lucide/svelte/icons/smile-plus';
   import CopyX from '@lucide/svelte/icons/copy-x';
   import Eye from '@lucide/svelte/icons/eye';
+  import AppWindow from '@lucide/svelte/icons/app-window';
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import Image from '@lucide/svelte/icons/image';
   import Lock from '@lucide/svelte/icons/lock';
@@ -107,6 +108,7 @@
       noembed: true,
       orderbyserver: true,
       useFavico: true,
+      titleCountsUnread: true,
       soundnotification: true,
       enableQuickKeys: true,
       readlineBindings: false,
@@ -141,16 +143,18 @@
 
 <BaseDialog id="settings-modal" labelledby="settings-title">
   <div class="settings-modal-content flex flex-col max-h-[85vh]">
-    <div class="settings-header px-6 py-4 border-b border-border flex items-center justify-between">
-      <h2 id="settings-title" class="text-lg font-bold text-white">Settings</h2>
-      <div class="flex items-center space-x-2">
-        <span class="settings-version text-xs text-text-muted">{versionLine}</span>
+    <!-- The version line is long and wraps when the dialog is narrow. The gap keeps it off
+         the title, and the wrapped lines stay next to the close button. -->
+    <div class="settings-header px-6 py-4 border-b border-border flex items-center justify-between gap-4">
+      <h2 id="settings-title" class="shrink-0 text-lg font-bold text-text">Settings</h2>
+      <div class="flex min-w-0 items-center space-x-2">
+        <span class="settings-version text-xs text-text-muted text-end">{versionLine}</span>
         <button
           type="button"
           data-testid="settings-modal-close"
           popovertarget="settings-modal"
           popovertargetaction="hide"
-          class="text-text-secondary hover:text-white p-1 rounded transition-colors"
+          class="text-text-secondary hover:text-text p-1 rounded transition-colors"
           aria-label="Close settings"
         ><X size={18} /></button>
       </div>
@@ -216,6 +220,7 @@
                 <input
                   id="font-size-slider"
                   data-testid="font-size-slider"
+                  aria-label="Font size"
                   type="range"
                   min={FONT_SIZE_MIN}
                   max={FONT_SIZE_MAX}
@@ -331,6 +336,12 @@
             Display unread count in favicon
           </ToggleOption>
 
+          <ToggleOption id="title-counts-unread" name="titleCountsUnread" icon={AppWindow} checked={$settings.titleCountsUnread}
+            testid="title-counts-unread-checkbox"
+            onchange={() => updateSettings({ titleCountsUnread: !$settings.titleCountsUnread })}>
+            Count unread messages in the page title
+          </ToggleOption>
+
           <ToggleOption id="sound-notification" name="soundnotification" icon={Volume2} checked={$settings.soundnotification}
             testid="sound-checkbox"
             onchange={() => updateSettings({ soundnotification: !$settings.soundnotification })}>
@@ -354,7 +365,7 @@
                 type="button"
                 onclick={handleNotificationPermission}
                 data-testid="request-notification-permission-button"
-                class="px-3 py-1.5 bg-accent hover:bg-accent-hover text-white text-sm rounded transition-colors"
+                class="px-3 py-1.5 bg-accent-strong hover:bg-accent-strong-hover text-white text-sm rounded transition-colors"
               >
                 <Bell size={16} class="inline-block mr-1" />
                 Request Notification Permission
@@ -440,7 +451,7 @@
         type="button"
         popovertarget="settings-modal"
         popovertargetaction="hide"
-        class="px-4 py-1.5 bg-accent hover:bg-accent-hover text-white text-sm rounded transition-colors"
+        class="px-4 py-1.5 bg-accent-strong hover:bg-accent-strong-hover text-white text-sm rounded transition-colors"
       >
         <Check size={16} class="inline-block mr-1" />
         Done

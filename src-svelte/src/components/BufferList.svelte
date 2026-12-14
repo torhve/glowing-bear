@@ -99,12 +99,20 @@
 
   // Text color follows Tailwind nav pattern: active = full brightness,
     // inactive = muted, hover brightens. Notifications still use accent.
+    // Plain unread lines only brighten the name, so a busy channel does not
+    // look like someone asking for attention.
   function getNotifyClass(buffer: BufferPresentation): string {
     if (buffer.id === $activeRowId) return 'text-text font-semibold';
-    const eff = getEffectiveUnread(buffer);
-    if (buffer.notification >= 3) return 'text-accent font-bold';
-    if (eff > 0) return 'text-accent font-medium';
+    if (buffer.notification > 0) return 'text-accent font-bold';
+    if (getEffectiveUnread(buffer) > 0) return 'text-text font-medium';
     return 'text-text-secondary font-medium group-hover:text-text';
+  }
+
+  // The number in a row's badge. Highlights and private messages come first
+  // and are counted alone, so a red badge says how many lines ask for
+  // attention. Without any, the badge counts the unread lines.
+  function getBadgeCount(buffer: BufferPresentation): number {
+    return buffer.notification > 0 ? buffer.notification : getEffectiveUnread(buffer);
   }
 
   // Return icon color class — follows active/hover state for visual cohesion
@@ -136,12 +144,13 @@
   }
 </script>
 
-<div class="w-56 sm:w-48 lg:w-52 bg-panel border-r border-border flex flex-col" data-testid="buffer-list">
+<nav aria-label="Buffers" class="w-56 sm:w-48 lg:w-52 bg-panel border-r border-border flex flex-col" data-testid="buffer-list">
   <div class="buffer-list-header h-[var(--spacing-buffer-list-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-2">
     <div class="flex items-center space-x-1">
       <button
         onclick={toggleServers}
         class="text-text-muted hover:text-text p-2 rounded transition-colors"
+        aria-label={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
         title={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
         data-testid="toggle-server-groups"
       >
@@ -189,12 +198,12 @@
               </span>
               {#if getEffectiveUnread(buffer) > 0}
                 <Badge
-                  variant={buffer.notification > 0 ? 'danger' : 'warning'}
+                  variant={buffer.notification > 0 ? 'danger' : 'default'}
                   mode="subtle"
                   class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold"
                   data-testid="unread-badge"
                 >
-                  {getEffectiveUnread(buffer)}
+                  {getBadgeCount(buffer)}
                 </Badge>
               {/if}
               {#if getQuickKeyIndex(buffer) !== null}
@@ -256,4 +265,4 @@
       </div>
     </div>
   {/if}
-</div>
+</nav>

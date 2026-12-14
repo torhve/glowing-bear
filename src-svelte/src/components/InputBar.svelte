@@ -1381,6 +1381,7 @@
           for (const pending of outstandingClaims) pending.claimed = true;
         }}
         data-testid="message-input"
+        aria-label="Message"
         placeholder={composerPlaceholder}
         rows={1}
         class="input-bar-textarea flex-1 min-w-0 bg-input-bg border border-border rounded text-text text-sm placeholder-text-muted focus:outline-none focus:border-accent resize-none transition-colors min-h-9 max-h-[150px] {isDraggingFile ? 'border-accent bg-accent/10' : ''}"
@@ -1392,6 +1393,7 @@
           onclick={() => showFormatToolbar = !showFormatToolbar}
           data-testid="format-toggle"
           class="input-bar-format flex-shrink-0 hidden sm:inline-flex px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+          aria-label="Formatting"
           title="Formatting"
         >
           <Type size={18} />
@@ -1402,6 +1404,7 @@
         onclick={() => fileInputRef?.click()}
         data-testid="upload-image-button"
         class="input-bar-upload flex-shrink-0 px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        aria-label="Upload image"
         title="Upload image"
       >
         <Camera size={18} />
@@ -1411,6 +1414,7 @@
         onclick={() => void runCompletion()}
         data-testid="nick-complete-button"
         class="input-bar-nickcomplete flex-shrink-0 hidden md:inline-flex px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        aria-label="Complete nick"
         title="Complete nick"
       >
         <Megaphone size={18} />
@@ -1420,7 +1424,8 @@
         onclick={() => handleSend()}
         disabled={!canSend}
         data-testid="send-button"
-        class="input-bar-send flex-shrink-0 px-3 py-2 bg-accent hover:bg-accent-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
+        aria-label="Send message"
+        class="input-bar-send flex-shrink-0 px-3 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
       >
         <Send size={16} />
       </button>
