@@ -1712,6 +1712,23 @@
   position: relative;
 }
 
+/* A finger needs more room than a mouse pointer. Only bar heights and
+   paddings grow. The block sits outside the layers and after the themes, so
+   a theme with its own spacing (dark-spacious) gets these sizes on a touch
+   screen too. None of them is smaller than what that theme sets. */
+@media (pointer: coarse) {
+  :root {
+    --spacing-topbar-height: 48px;
+    --spacing-topicbar-height: 40px;
+    --spacing-buffer-list-header-height: 48px;
+    --spacing-nicklist-header-height: 48px;
+    --spacing-buffer-item-padding-y: 12px;
+    --spacing-nick-item-padding-y: 8px;
+    --spacing-nick-search-padding: 6px 10px;
+    --spacing-topbar-button-padding-y: 12px;
+  }
+}
+
 @layer base, components, utilities;
 
 @layer base {

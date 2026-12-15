@@ -114,7 +114,7 @@
           data-testid="connection-status-button"
           aria-label={`Connection status: ${$connectionState.status}`}
           popovertarget="connection-stats-popover"
-          class="top-bar-btn connection-status-btn flex items-center space-x-1 rounded text-xs hover:text-text hover:bg-surface-raised transition-colors"
+          class="top-bar-btn connection-status-btn flex items-center space-x-1 rounded text-xs pointer-coarse:min-h-10 hover:text-text hover:bg-surface-raised transition-colors"
           type="button"
         >
           <div class="connection-dot w-2 h-2 rounded-full {
@@ -213,5 +213,14 @@
     display: inline-flex;
     align-items: center;
     padding: var(--spacing-topbar-button-padding-y, 4px) 0;
+  }
+
+  /* On a touch screen the toggle grows to the left into the bar's own padding,
+     so the logo and the title next to it stay where they are. */
+  @media (pointer: coarse) {
+    .app-logo-btn {
+      padding-inline-start: 8px;
+      margin-inline-start: -8px;
+    }
   }
 </style>

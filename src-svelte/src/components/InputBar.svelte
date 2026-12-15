@@ -1392,7 +1392,7 @@
         <button
           onclick={() => showFormatToolbar = !showFormatToolbar}
           data-testid="format-toggle"
-          class="input-bar-format flex-shrink-0 hidden sm:inline-flex px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+          class="input-bar-format flex-shrink-0 hidden sm:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
           aria-label="Formatting"
           title="Formatting"
         >
@@ -1403,7 +1403,7 @@
       <button
         onclick={() => fileInputRef?.click()}
         data-testid="upload-image-button"
-        class="input-bar-upload flex-shrink-0 px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        class="input-bar-upload flex-shrink-0 px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
         aria-label="Upload image"
         title="Upload image"
       >
@@ -1413,7 +1413,7 @@
       <button
         onclick={() => void runCompletion()}
         data-testid="nick-complete-button"
-        class="input-bar-nickcomplete flex-shrink-0 hidden md:inline-flex px-2 py-2 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        class="input-bar-nickcomplete flex-shrink-0 hidden md:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
         aria-label="Complete nick"
         title="Complete nick"
       >
@@ -1425,7 +1425,7 @@
         disabled={!canSend}
         data-testid="send-button"
         aria-label="Send message"
-        class="input-bar-send flex-shrink-0 px-3 py-2 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
+        class="input-bar-send flex-shrink-0 px-3 py-2 pointer-coarse:py-3 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
       >
         <Send size={16} />
       </button>
