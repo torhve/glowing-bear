@@ -621,8 +621,8 @@
   --gb-surface-raised: #2a2a2a;
   --gb-border: #333333;
   --gb-text: #ddd;
-  --gb-text-secondary: #999;
-  --gb-text-muted: #666;
+  --gb-text-secondary: #adadad;
+  --gb-text-muted: #919191;
   --gb-accent: #4a90d9;
   --gb-accent-hover: #5ba3e6;
   --gb-link: #5a88b2;
@@ -740,8 +740,8 @@
   --gb-surface-raised: #2a2a2a;
   --gb-border: #333333;
   --gb-text: #ddd;
-  --gb-text-secondary: #999;
-  --gb-text-muted: #666;
+  --gb-text-secondary: #adadad;
+  --gb-text-muted: #919191;
   --gb-accent: #4a90d9;
   --gb-accent-hover: #5ba3e6;
   --gb-link: #5a88b2;
@@ -1539,12 +1539,14 @@
 /* Light theme — Catppuccin Latte palette */
 [data-theme="light"] {
   --gb-bg: #eff1f5;
-  --gb-surface: #ccd0da;
-  --gb-surface-raised: #bcc0cc;
+  --gb-surface: #e6e9ef;
+  --gb-surface-raised: #dce0e8;
   --gb-border: #9ca0b0;
   --gb-text: #4c4f69;
-  --gb-text-secondary: #5c5f77;
-  --gb-text-muted: #7c7f93;
+  /* Latte's subtext 0 stays under 4.5:1 on the panes. Muted text takes a
+     darker grey and secondary text stays a step above it. */
+  --gb-text-secondary: #53566f;
+  --gb-text-muted: #5f627a;
   --gb-accent: #1e66f5;
   --gb-accent-hover: #7287fd;
   --gb-link: #04a5e5;
@@ -1558,7 +1560,7 @@
   --gb-unread: #1e66f5;
   --gb-notification: #d20f39;
   --gb-highlight: rgba(254, 100, 11, 0.15);
-  --gb-input-bg: #e6e9ef;
+  --gb-input-bg: #eff1f5;
   --gb-panel: #e6e9ef;
   --gb-cof-black: #5c5f77;
   --gb-cof-red: #d20f39;
@@ -1733,7 +1735,8 @@
 
 @layer base {
   :root {
-    --gb-repeated-time: #444;
+    /* Every theme defines its own muted text color, which this follows */
+    --gb-repeated-time: var(--gb-text-muted);
     --gb-repeated-prefix: #555;
     --gb-line-height: 1.2;
 

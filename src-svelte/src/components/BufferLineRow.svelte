@@ -424,7 +424,7 @@
   }
 
   .compact-time.repeated-time .time-delimiter {
-    color: #666;
+    color: inherit;
   }
 
   /* Prefix divider — only on desktop (border-collapse table layout) */
