@@ -42,7 +42,7 @@
   });
 </script>
 
-<header data-testid="top-bar" class="top-bar-safe">
+<header data-testid="top-bar" class="top-bar-safe font-ui">
   <div class="top-bar-inner h-[var(--spacing-topbar-height,40px)] bg-surface-raised border-b border-border flex items-center px-2 space-x-2" data-tauri-drag-region>
     <div class="flex items-center gap-1 flex-1 min-w-0" data-tauri-drag-region>
       <TauriTitlebar variant="inline" />

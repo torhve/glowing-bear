@@ -255,7 +255,7 @@
       <span
         bind:this={topicRuler}
         aria-hidden="true"
-        class="buffer-search-ruler absolute -left-[9999px] top-0 whitespace-pre text-sm opacity-0 pointer-events-none select-none"
+        class="buffer-search-ruler absolute -left-[9999px] top-0 whitespace-pre font-mono text-sm opacity-0 pointer-events-none select-none"
       >{topicRulerSample}</span>
       <span
         bind:this={badgeRuler}
@@ -302,7 +302,7 @@
                 {/each}
               </div>
               {#if topic}
-                <div class="buffer-search-topic text-sm truncate {isActive ? 'text-white' : 'text-text-secondary'}" data-testid="buffer-search-topic">
+                <div class="buffer-search-topic font-mono text-sm truncate {isActive ? 'text-white' : 'text-text-secondary'}" data-testid="buffer-search-topic">
                   <span class="sr-only">Channel topic: </span>
                   {#if topic.lead}<span>{CUT_MARKER} </span>{/if}
                   {#each splitQueryMatches(topic.text, searchNeedle) as piece, i (i)}

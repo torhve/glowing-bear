@@ -230,7 +230,7 @@
   }
 </script>
 
-<div class="embed-wrapper" class:shown={visible}>
+<div class="embed-wrapper font-ui" class:shown={visible}>
   <button
     data-testid="show-embed"
     class="embed-show-btn show-btn m-1 px-3 py-1.5 rounded text-sm font-medium transition-colors {(!plugin.nsfw ? 'text-[var(--gb-link)] hover:text-[var(--gb-link-hover)]' : 'bg-warning/20 text-warning hover:bg-warning/30 hover:text-warning/90')}"

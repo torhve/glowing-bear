@@ -414,7 +414,7 @@
 </script>
 <div class="chat-view-container flex-1 flex flex-col overflow-hidden">
   {#if current}
-    <div class="h-[var(--spacing-topicbar-height,32px)] bg-input-bg border-b border-border flex items-center px-3 w-full" data-testid="topic-bar-container">
+    <div class="h-[var(--spacing-topicbar-height,32px)] bg-input-bg border-b border-border flex items-center px-3 w-full font-ui" data-testid="topic-bar-container">
       <!-- Left zone: clickable to open topic modal -->
       <button
         type="button"
@@ -501,7 +501,7 @@
   {#snippet markerInner()}
     <div class="readmarker-container">
       <div class="readmarker-line"></div>
-      {#if unreadCount > 0}<span class="readmarker-badge">{unreadCount} new</span>{/if}
+      {#if unreadCount > 0}<span class="readmarker-badge font-ui">{unreadCount} new</span>{/if}
       <div class="readmarker-line"></div>
     </div>
   {/snippet}
@@ -515,11 +515,11 @@
   {/snippet}
 
   {#snippet failedInner(table: boolean)}
-    <p class="text-sm text-text-secondary" data-testid="history-failed">Older messages could not be loaded.</p>
+    <p class="font-ui text-sm text-text-secondary" data-testid="history-failed">Older messages could not be loaded.</p>
     <button
       type="button"
       data-testid="history-retry"
-      class="rounded px-3 py-1 text-xs font-medium bg-surface-raised text-text-secondary hover:text-text transition-colors"
+      class="font-ui rounded px-3 py-1 text-xs font-medium bg-surface-raised text-text-secondary hover:text-text transition-colors"
       class:mt-1={table}
       onclick={handleFetchMore}
     >
@@ -530,7 +530,7 @@
   {#snippet fetchMoreInner(table: boolean)}
     {#if historyCapped}
       <p
-        class="text-xs font-medium text-text-muted"
+        class="font-ui text-xs font-medium text-text-muted"
         class:px-3={!table}
         class:py-1={!table}
         data-testid="history-capped"
@@ -541,14 +541,14 @@
       <button
         type="button"
         data-testid="fetch-more-lines"
-        class="fetchmorelines flex items-center gap-1 px-3 py-1 rounded text-xs font-medium text-text-secondary hover:text-text hover:bg-surface-raised transition-colors"
+        class="fetchmorelines font-ui flex items-center gap-1 px-3 py-1 rounded text-xs font-medium text-text-secondary hover:text-text hover:bg-surface-raised transition-colors"
         onclick={handleFetchMore}
       >
         <ChevronUp size={14} class="text-text-muted" />
         Fetch more lines
       </button>
     {/if}
-    <span class={['loading-spinner', { hidden: !isLoadingMore }]}>
+    <span class={['loading-spinner font-ui', { hidden: !isLoadingMore }]}>
       Fetching more lines<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
     </span>
   {/snippet}
@@ -612,7 +612,7 @@
     style="font-size: var(--font-size, 13px);"
   >
     {#if !current}
-      <div class="chat-empty-state flex items-center justify-center h-full text-text-muted">
+      <div class="chat-empty-state font-ui flex items-center justify-center h-full text-text-muted">
         <div class="text-center">
           <Inbox size={48} class="mx-auto mb-3 opacity-50" />
           <p class="chat-empty-title text-lg mb-2">No buffer selected</p>

@@ -1621,9 +1621,12 @@
   --color-link: var(--gb-link);
   --color-link-hover: var(--gb-link-hover);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: "Fira Mono", "Consolas", "Monaco", "Courier New", monospace;
   --font-glowingbear: var(--font-mono);
+  /* The bars, lists and dialogs around the chat. The chat and the composer keep
+     --font-mono, which is also the property the Font Family setting writes. */
+  --font-ui: var(--font-sans);
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
