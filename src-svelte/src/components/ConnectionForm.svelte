@@ -4,14 +4,13 @@
   import { connectionState, setConnectionStatus, setErrors, clearErrors } from '#lib/stores/connectionStore.ts';
   import { settings, updateSettings } from '#lib/stores/settings.ts';
   import { addToast } from '#lib/toast.ts';
-  import { isWindowsTauri } from '#lib/tauriWindow.ts';
+  import { isTauri, isWindowsTauri } from '#lib/tauriWindow.ts';
 
   import { isPopoverOpen, parseRelayUrl } from '#lib/utils.ts';
   import { controlOwnsKey } from '#lib/domFocus.ts';
   import { hasNamedConnectionError } from '#lib/utils/connectionFailure.ts';
   import { asset } from '$app/paths';
   import Zap from '@lucide/svelte/icons/zap';
-  import Settings2 from '@lucide/svelte/icons/settings-2';
   import Rocket from '@lucide/svelte/icons/rocket';
   import Keyboard from '@lucide/svelte/icons/keyboard';
   import Download from '@lucide/svelte/icons/download';
@@ -24,18 +23,25 @@
   import Lock from '@lucide/svelte/icons/lock';
   import Key from '@lucide/svelte/icons/key';
   import Monitor from '@lucide/svelte/icons/monitor';
-  import List from '@lucide/svelte/icons/list';
   import Save from '@lucide/svelte/icons/save';
   import Loader2 from '@lucide/svelte/icons/loader-2';
   import type { ProtocolPreference } from '#lib/types.ts';
   import FormInput from './FormInput.svelte';
   import TauriTitlebar from './TauriTitlebar.svelte';
   import { DEBUG_FORM } from '#lib/debug.ts';
+  import { version as appVersion } from '../../../package.json';
 
   // Present only when the form was opened over a retained chat — the banner's
   // Edit connection action. Without it the form is the whole screen and there
   // is nothing to go back to.
   let { onBack }: { onBack?: () => void } = $props();
+
+  // The desktop app, or the web app opened from its own window, is already
+  // installed, so the install help would only be noise there.
+  function canInstall(): boolean {
+    if (isTauri()) return false;
+    return typeof window === 'undefined' || !window.matchMedia('(display-mode: standalone)').matches;
+  }
 
   // Populate form fields from saved settings once on mount.
   // Using one-time init (not a reactive $effect) prevents typed values
@@ -269,19 +275,16 @@
           </div>
           <div class="connection-port-field min-w-[5rem]">
             <label for="port" class="block text-xs text-text-secondary mb-1">Port</label>
-            <div class="relative">
-              <List size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
-              <FormInput
-                id="port"
-                data-testid="port-input"
-                type="text"
-                value={port}
-                oninput={(e: Event) => { port = (e.target as HTMLInputElement).value; handlePortChange(); }}
-                onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); handleConnect(); } }}
-                placeholder="443"
-                extraClass="pl-9 pr-3"
-              />
-            </div>
+            <FormInput
+              id="port"
+              data-testid="port-input"
+              type="text"
+              value={port}
+              oninput={(e: Event) => { port = (e.target as HTMLInputElement).value; handlePortChange(); }}
+              onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); handleConnect(); } }}
+              placeholder="443"
+              extraClass="pr-3"
+            />
           </div>
         </div>
 
@@ -481,25 +484,23 @@
             <img src={asset('glowing-bear.svg')} class="w-4 h-4" alt="" />About
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-2">
-            <p>Glowing Bear is a free, open-source web frontend for WeeChat — no backend required.</p>
-            <p>This is a complete rewrite from the original AngularJS codebase into Svelte 5 + TypeScript. The old version was hard to maintain and had next to no tests. Everything still runs entirely as static files in your browser, connecting directly to your WeeChat instance via WebSocket relay — zero intermediary server.</p>
-            <p>Stack: SvelteKit 3, Svelte 5 runes, TypeScript, Tailwind CSS v4, Vite 8, Vitest, Playwright E2E testing, fflate</p>
-          </div>
-        </details>
-        <details class="info-accordion bg-panel rounded border border-border" data-info-section="connection">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
-            <Settings2 size={14} />Connection settings
-          </summary>
-          <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
-            Enter your WeeChat relay address above and click Connect.
+            <p>Glowing Bear is a free, open-source web frontend for WeeChat. It connects straight to your WeeChat relay, with no server in between.</p>
+            <p data-testid="app-version">Version {appVersion} · <a href={`https://github.com/torhve/glowing-bear/releases/tag/v${appVersion}`} target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">What's new</a></p>
           </div>
         </details>
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="getting-started">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
-            <Rocket size={14} />Getting Started
+            <Rocket size={14} />Getting started
           </summary>
-          <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
-            WeeChat 3.x+ is required. Set up an encrypted relay with /relay add tls.weechat 9001
+          <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-2">
+            <p>WeeChat 3.x or newer is required.</p>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li>Add one encrypted relay. On WeeChat 4.10.1 or newer: <code class="font-mono">/relay add tls.api 9010</code>. On older versions: <code class="font-mono">/relay add tls.weechat 9001</code>, or <code class="font-mono">ssl.weechat</code> before WeeChat 4.0.</li>
+              <li>Give it a password: <code class="font-mono">/set relay.network.password &lt;password&gt;</code></li>
+              <li>Put the certificate and its key in one file at <code class="font-mono">relay.network.tls_cert_key</code>, or <code class="font-mono">ssl_cert_key</code> before WeeChat 4.0.</li>
+              <li>Enter the address, port and password above, turn on Encryption and click Connect.</li>
+            </ol>
+            <p>The <a href="https://github.com/torhve/glowing-bear#getting-started-for-users" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">README</a> covers reverse proxies and certificates in more detail.</p>
           </div>
         </details>
         {#if isWindowsTauri()}
@@ -514,7 +515,7 @@
         {/if}
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="usage">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
-            <Keyboard size={14} />Usage instructions
+            <Keyboard size={14} />Keyboard shortcuts
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-3">
             <div>
@@ -580,20 +581,24 @@
             </div>
           </div>
         </details>
-        <details class="info-accordion bg-panel rounded border border-border" data-info-section="install">
-          <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
-            <Download size={14} />Install app
-          </summary>
-          <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
-            Chrome: Menu > Add to home screen. Desktop: Create application shortcuts.
-          </div>
-        </details>
+        {#if canInstall()}
+          <details class="info-accordion bg-panel rounded border border-border" data-info-section="install">
+            <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
+              <Download size={14} />Install app
+            </summary>
+            <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-2">
+              <p>The desktop app for Windows, Linux and Macs with Apple Silicon is on the <a href="https://github.com/torhve/glowing-bear/releases/latest" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">releases page</a>.</p>
+              <p>On a phone, add this page to the home screen: Chrome menu › Add to Home screen, or Safari Share › Add to Home Screen.</p>
+              <p>On a computer you can also install this page as an app: Install in the address bar of Chrome or Edge, or File › Add to Dock in Safari on a Mac.</p>
+            </div>
+          </details>
+        {/if}
         <details class="info-accordion bg-panel rounded border border-border" data-info-section="get-involved">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <MessageCircle size={14} />Get involved
           </summary>
           <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary">
-            Check out our GitHub page or join #glowing-bear on libera.chat!
+            <p>Glowing Bear is developed on <a href="https://github.com/torhve/glowing-bear" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">GitHub</a>, where you can report bugs and send changes. Chat with us in <span class="whitespace-nowrap">#glowing-bear</span> on <a href="https://libera.chat" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">Libera.Chat</a>.</p>
           </div>
         </details>
       </div>
