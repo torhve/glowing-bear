@@ -83,16 +83,19 @@ class FakeMediaQueryList {
 }
 
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+    const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
     const queries = new Map<string, FakeMediaQueryList>();
     let prefersDark = false;
 
+    // Only the dark scheme query follows the test's choice. Every other query,
+    // such as (display-mode: standalone), does not match, as in a plain browser tab.
     window.matchMedia = ((query: string) => {
         let queryList = queries.get(query);
         if (!queryList) {
-            queryList = new FakeMediaQueryList(query, prefersDark);
+            queryList = new FakeMediaQueryList(query, false);
             queries.set(query, queryList);
         }
-        queryList.matches = prefersDark;
+        queryList.matches = query === DARK_SCHEME_QUERY && prefersDark;
         return queryList as unknown as MediaQueryList;
     }) as typeof window.matchMedia;
 
@@ -100,9 +103,9 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
     (window as Window & { __setPrefersColorSchemeDark?: (dark: boolean) => void })
         .__setPrefersColorSchemeDark = (dark: boolean) => {
             prefersDark = dark;
-            for (const queryList of queries.values()) {
-                queryList.matches = dark;
-                queryList.notify();
-            }
+            const queryList = queries.get(DARK_SCHEME_QUERY);
+            if (!queryList) return;
+            queryList.matches = dark;
+            queryList.notify();
         };
 }
