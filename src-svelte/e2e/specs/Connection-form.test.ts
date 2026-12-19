@@ -168,7 +168,7 @@ test.describe('Connection Form', () => {
         await expect(page.getByTestId('password-input')).toHaveAttribute('type', 'text');
 
         // Enter opens a help section instead of connecting.
-        const usage = page.locator('details', { has: page.locator('summary', { hasText: 'Usage instructions' }) });
+        const usage = page.locator('details', { has: page.locator('summary', { hasText: 'Keyboard shortcuts' }) });
         await expect(usage).not.toHaveAttribute('open', '');
         await usage.locator('summary').focus();
         await page.keyboard.press('Enter');
