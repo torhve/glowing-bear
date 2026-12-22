@@ -91,17 +91,36 @@ describe('tokenizeLinks', () => {
     it('handles parenthetical URLs - stops before closing paren', () => {
         const result = tokenizeLinks('(see https://example.com)');
         const link = result.find(t => t.type === 'link');
-        // The regex doesn't include ) in the URL, so it stops before it
         expect(link!.value).toBe('https://example.com');
+        expect(result[result.length - 1]).toEqual({ type: 'text', value: ')' });
+    });
+
+    it.each([
+        ['https://en.wikipedia.org/wiki/Foo_(bar)', 'https://en.wikipedia.org/wiki/Foo_(bar)'],
+        ['(see https://en.wikipedia.org/wiki/Foo_(bar)).', 'https://en.wikipedia.org/wiki/Foo_(bar)'],
+        ['https://example.com/a_(b)_c), ok', 'https://example.com/a_(b)_c'],
+        ['https://example.com/?q[]=1&r[]', 'https://example.com/?q[]=1&r[]'],
+        ['[https://example.com/a]', 'https://example.com/a'],
+    ])('keeps only the brackets the URL opened: %s', (text, url) => {
+        expect(tokenizeLinks(text).filter(t => t.type === 'link').map(t => t.value)).toEqual([url]);
+    });
+
+    it.each([
+        'See (https://example.com/path).',
+        'is it https://example.com?!',
+        '<https://example.com>, <https://example.org>',
+        'https://en.wikipedia.org/wiki/Foo_(bar)...',
+        'https://example.com/)))',
+    ])('loses no character of the message: %s', (text) => {
+        expect(tokenizeLinks(text).map(t => t.value).join('')).toBe(text);
     });
 
     it('handles angle brackets around URLs', () => {
         const result = tokenizeLinks('See <https://example.com> for info');
-        // < is not a URL char so stays as text; > is consumed by \S+ then stripped as trailing punct
         expect(result).toHaveLength(3);
         expect(result[0]).toEqual({ type: 'text', value: 'See <' });
         expect(result[1]).toEqual({ type: 'link', value: 'https://example.com' });
-        expect(result[2]).toEqual({ type: 'text', value: ' for info' });
+        expect(result[2]).toEqual({ type: 'text', value: '> for info' });
     });
 
     it('handles URL at start of string', () => {
