@@ -29,15 +29,35 @@ export interface TokenGroup {
 }
 
 /**
- * Common trailing punctuation that should not be part of a URL.
+ * Punctuation of the sentence, which is not part of a URL it follows.
  */
-const TRAILING_PUNCT = /[.,;:!?)\]>]+$/;
+const SENTENCE_PUNCT = '.,;:!?';
+const OPENING: Record<string, string> = { ')': '(', ']': '[', '>': '<' };
 
 /**
  * Match http/https/ftp URLs followed by non-whitespace characters.
- * Trailing punctuation is stripped in post-processing.
+ * Trailing punctuation is left out by urlLength().
  */
 const URL_REGEX = /(?:https?|ftp):\/\/\S+/g;
+
+/**
+ * Length of `raw` without trailing punctuation. A closing bracket belongs to the
+ * URL when the URL opened it, as in `https://en.wikipedia.org/wiki/Foo_(bar)`.
+ */
+function urlLength(raw: string): number {
+    const seen: Record<string, number> = {};
+    for (const char of raw) seen[char] = (seen[char] ?? 0) + 1;
+
+    let end = raw.length;
+    for (; end > 0; end--) {
+        const last = raw[end - 1]!;
+        if (SENTENCE_PUNCT.includes(last)) continue;
+        const opening = OPENING[last];
+        if (!opening || seen[last]! <= (seen[opening] ?? 0)) break;
+        seen[last]!--;
+    }
+    return end;
+}
 
 /**
  * Split text into text and link tokens.
@@ -58,10 +78,10 @@ export function tokenizeLinks(text: string): LinkToken[] {
                 tokens.push({ type: 'text', value: beforeText });
             }
         }
-        // Add the URL as a link token
-        const url = match[0].replace(TRAILING_PUNCT, '');
+        // Add the URL as a link token. What urlLength() leaves out stays in the text.
+        const url = match[0].slice(0, urlLength(match[0]));
         tokens.push({ type: 'link', value: url });
-        lastIndex = match.index! + match[0].length;
+        lastIndex = match.index! + url.length;
     }
 
     // Add remaining text after the last URL
