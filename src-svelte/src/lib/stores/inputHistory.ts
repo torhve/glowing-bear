@@ -51,51 +51,33 @@ export function addToHistory(bufferId: string, line: string) {
     history.set({ ...current, [bufferId]: trimmed });
 }
 
+// The history of a buffer, empty when nothing was sent there yet. A stored
+// position can lie past the end, older versions saved it that way.
+function historyOf(bufferId: string): BufferHistory {
+    const { lines, pos } = get(history)[bufferId] ?? { lines: [], pos: 0 };
+    return { lines, pos: Math.min(pos, lines.length) };
+}
+
+function moveTo(bufferId: string, lines: string[], pos: number): string {
+    const trimmed = trimHistory(lines, pos);
+    history.update((all) => ({ ...all, [bufferId]: trimmed }));
+    return trimmed.lines[trimmed.pos] ?? '';
+}
+
 export function getHistoryUp(bufferId: string, currentLine: string): string {
-    const current = get(history);
-    let bufHistory = current[bufferId];
+    const { lines, pos } = historyOf(bufferId);
+    if (pos === 0) return currentLine;
 
-    if (!bufHistory) return '';
-
-    // Save current line (the one we're leaving behind) only if user typed something new
-    if (bufHistory.pos >= bufHistory.lines.length && currentLine !== '') {
-        bufHistory = { lines: [...bufHistory.lines, currentLine], pos: bufHistory.lines.length + 1 };
-    }
-
-    if (bufHistory.pos <= 0) {
-        return currentLine;
-    }
-
-    const newPos = bufHistory.pos - 1;
-    const trimmed = trimHistory(bufHistory.lines, newPos);
-    history.set({ ...current, [bufferId]: trimmed });
-    return trimmed.lines[trimmed.pos] || '';
+    // Keep what the user typed as the newest entry, so that Down brings it back.
+    const typed = pos === lines.length && currentLine !== '';
+    return moveTo(bufferId, typed ? [...lines, currentLine] : lines, pos - 1);
 }
 
 export function getHistoryDown(bufferId: string, currentLine: string): string {
-    const current = get(history);
-    let bufHistory = current[bufferId];
+    const { lines, pos } = historyOf(bufferId);
+    if (pos < lines.length) return moveTo(bufferId, lines, pos + 1);
 
-    if (!bufHistory) return '';
-
-    // If already at the end, save current line and clear input
-    if (bufHistory.pos >= bufHistory.lines.length) {
-        if (currentLine !== '') {
-            bufHistory = { lines: [...bufHistory.lines, currentLine], pos: bufHistory.lines.length + 1 };
-        } else {
-            bufHistory = { ...bufHistory, pos: bufHistory.lines.length };
-        }
-    }
-
-    const newPos = bufHistory.pos + 1;
-
-    if (newPos >= bufHistory.lines.length) {
-        const trimmed = trimHistory(bufHistory.lines, newPos);
-        history.set({ ...current, [bufferId]: trimmed });
-        return '';
-    }
-
-    const trimmed = trimHistory(bufHistory.lines, newPos);
-    history.set({ ...current, [bufferId]: trimmed });
-    return trimmed.lines[trimmed.pos] || '';
+    // Below the newest entry the input is cleared, but what was in it is kept.
+    if (currentLine === '') return '';
+    return moveTo(bufferId, [...lines, currentLine], lines.length + 1);
 }
