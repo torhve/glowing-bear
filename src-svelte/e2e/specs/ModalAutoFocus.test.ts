@@ -73,6 +73,35 @@ test('Alt+G focuses the buffer search field', async () => {
     expect(await activeId(page)).toBe('buffer-search');
 });
 
+// The TopBar button opens through `popovertarget`, not `showPopover()`:
+// the browser moves focus to the dialog's first focusable element (the
+// sort buttons) after the `beforetoggle` focus attempt runs, so without
+// the `toggle` re-focus the field stays unfocused. Alt+G above never
+// exercised that path, which is how a tap left the field unfocused while
+// the keyboard shortcut worked. Poll, because `toggle` lands a frame
+// after the popover becomes visible.
+test('tapping the search button focuses the buffer search field on mobile', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+    const mobilePage = await createConnectedPage(ctx);
+    setupEffectOrphanFilter(mobilePage);
+    await mobilePage.getByTestId('search-button').tap();
+    await expect(mobilePage.locator('#buffer-search-modal')).toBeVisible({ timeout: 5000 });
+    await expect.poll(() => activeId(mobilePage)).toBe('buffer-search');
+    await mobilePage.close();
+    await ctx.close();
+});
+
+test('clicking the search button focuses the buffer search field on desktop', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const desktopPage = await createConnectedPage(ctx);
+    setupEffectOrphanFilter(desktopPage);
+    await desktopPage.getByTestId('search-button').click();
+    await expect(desktopPage.locator('#buffer-search-modal')).toBeVisible({ timeout: 5000 });
+    await expect.poll(() => activeId(desktopPage)).toBe('buffer-search');
+    await desktopPage.close();
+    await ctx.close();
+});
+
 test('Escape dismisses the content search modal', async () => {
     await openWith(page, 'content-search-modal', CTRL_F);
     await page.keyboard.press('Escape');
