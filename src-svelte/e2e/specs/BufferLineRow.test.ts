@@ -104,6 +104,23 @@ test.describe('rendering', () => {
         expect(text).toMatch(/\d{2}:\d{2}/);
     });
 
+    test('tints the whole line of a mention', async () => {
+        const id = Date.now();
+        await irc.sendMessage('#glowing-bear', `plain ${id}`);
+        await irc.sendMessage('#glowing-bear', `testuser: ${id} \x16reversed\x16`);
+        const plain = page.getByTestId('bufferline-row').filter({ hasText: `plain ${id}` });
+        const mention = page.getByTestId('bufferline-row').filter({ hasText: `testuser: ${id}` });
+        await expect(mention).toBeVisible({ timeout: 10000 });
+
+        const none = 'rgba(0, 0, 0, 0)';
+        await expect(plain).toHaveCSS('background-color', none);
+        await expect(mention).not.toHaveCSS('background-color', none);
+        // The default background of the text must not cover the tint, but
+        // reversed text cannot be read without it.
+        await expect(mention.getByText(`testuser: ${id}`)).toHaveCSS('background-color', none);
+        await expect(mention.getByText('reversed', { exact: true })).not.toHaveCSS('background-color', none);
+    });
+
     test('displays message content in the message column', async () => {
         const messageCells = page.locator('[data-testid="chat-messages"] td.message');
         const count = await messageCells.count();
