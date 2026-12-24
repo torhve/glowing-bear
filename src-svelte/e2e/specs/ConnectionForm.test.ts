@@ -64,6 +64,31 @@ test.describe('Features', () => {
         await details.locator('summary').click();
     });
 
+    test('should keep the form in place when another help panel opens', async ({ page }) => {
+        await page.setViewportSize({ width: 1366, height: 850 });
+        const button = page.getByTestId('connect-button');
+        const before = await button.boundingBox();
+        await page.locator('[data-info-section="getting-started"] summary').click();
+        await expect(page.locator('[data-info-section="getting-started"]')).toHaveAttribute('open', '');
+        await expect(page.locator('details[open]')).toHaveCount(1);
+        expect(await button.boundingBox()).toEqual(before);
+    });
+
+    test('should line up the port field with the other fields on a small phone', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        const edge = (id: string, side: 'right' | 'top') => page.getByTestId(id).evaluate((field, side) => field.getBoundingClientRect()[side], side);
+        expect(await edge('port-input', 'right')).toBeCloseTo(await edge('password-input', 'right'), 0);
+        expect(await edge('port-input', 'top')).toBeCloseTo(await edge('host-input', 'top'), 0);
+    });
+
+    test('should let custom CSS restyle the page through its class names', async ({ page }) => {
+        const customCSS = '.connection-form { background-color: rgb(1, 2, 3); }';
+        await page.evaluate((css) => localStorage.setItem('gb-settings', JSON.stringify({ customCSS: css })), customCSS);
+        await page.reload();
+        await waitForAppReady(page);
+        await expect(page.locator('.connection-form')).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+    });
+
     test('should validate host input on blur', async ({ page }) => {
         const input = page.getByTestId('host-input');
         await input.clear();
