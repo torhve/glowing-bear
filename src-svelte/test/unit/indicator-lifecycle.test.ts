@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import {
@@ -8,7 +9,7 @@ import {
     setActiveBuffer,
 } from '#lib/stores/models.ts';
 import type { BufferData, ProtocolMessage } from '#lib/types.ts';
-import { badgeState, documentTitle, unreadSummary, type BadgeState } from '#lib/stores/indicatorState.ts';
+import { APP_TITLE, badgeState, documentTitle, unreadSummary, type BadgeState } from '#lib/stores/indicatorState.ts';
 
 /**
  * The title and the badge follow their own output.
@@ -236,6 +237,21 @@ describe('indicator lifecycle', () => {
             updateSettings({ titleCountsUnread: true });
         }
         expect(get(documentTitle)).toContain('(3) ');
+    });
+
+    it('shows the title of the app while no buffer is open', () => {
+        expect(get(documentTitle)).toBe('Glowing Bear - WeeChat web frontend');
+
+        buffers.set({ '0x100': makeBuffer('0x100', { unread: 2 }) });
+        expect(get(documentTitle)).toBe('(2) Glowing Bear - WeeChat web frontend');
+
+        setActiveBuffer('0x100');
+        expect(get(documentTitle)).toBe('Glowing Bear - #buf0x100');
+    });
+
+    it('keeps the title that app.html starts with', () => {
+        const html = readFileSync('src-svelte/src/app.html', 'utf8');
+        expect(html).toContain(`<title>${APP_TITLE}</title>`);
     });
 
     it('follows the active buffer name and topic, not the buffer map', () => {

@@ -4,7 +4,7 @@
 import { asset } from '$app/paths';
 import { settings, updateSettings } from './stores/settings';
 import { setActiveBuffer } from './stores/models';
-import { badgeState, documentTitle, type BadgeState } from './stores/indicatorState';
+import { APP_TITLE, badgeState, documentTitle, type BadgeState } from './stores/indicatorState';
 import { get } from 'svelte/store';
 import type { BufferData } from './types';
 import { initFavicon, drawBadge, resetBadge, invalidateFaviconBadge } from './faviconBadge';
@@ -365,5 +365,5 @@ export function onDisconnect(): void {
     // write here would leave both caches describing a value the DOM no longer
     // has, and a later no-op publication would then skip a write it owes.
     applyBadge(null);
-    applyDocumentTitle('Glowing Bear');
+    applyDocumentTitle(APP_TITLE);
 }

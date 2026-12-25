@@ -123,6 +123,7 @@ test.describe('Features', () => {
     test('should show app title and subtitle', async ({ page }) => {
         await expect(page.locator('h1')).toContainText('Glowing Bear');
         await expect(page.locator('p.text-sm')).toContainText('WeeChat web frontend');
+        await expect(page).toHaveTitle('Glowing Bear - WeeChat web frontend');
     });
 
     test('should have proper page structure', async ({ page }) => {

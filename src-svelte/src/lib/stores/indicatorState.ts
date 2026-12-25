@@ -63,6 +63,9 @@ export const unreadSummary = selectiveDerived<{ unread: number; notifications: n
     (a, b) => a.unread === b.unread && a.notifications === b.notifications,
 );
 
+/** The title when no buffer is open. `app.html` starts with the same text. */
+export const APP_TITLE = 'Glowing Bear - WeeChat web frontend';
+
 /**
  * The exact `document.title` the tab should show.
  *
@@ -83,6 +86,7 @@ export const documentTitle = selectiveDerived<string>(
         const totals = get(unreadSummary);
         const count = get(settings).titleCountsUnread ? totals.unread + totals.notifications : totals.notifications;
         const prefix = count > 0 ? `(${count}) ` : '';
+        if (!bufferName) return prefix + APP_TITLE;
         return `${prefix}Glowing Bear - ${bufferName}${topic ? ` - ${topic}` : ''}`;
     },
     (a, b) => a === b,
