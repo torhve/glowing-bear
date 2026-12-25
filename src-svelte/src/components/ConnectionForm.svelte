@@ -26,6 +26,7 @@
   import Save from '@lucide/svelte/icons/save';
   import Loader2 from '@lucide/svelte/icons/loader-2';
   import type { ProtocolPreference } from '#lib/types.ts';
+  import ConnectionArt from './ConnectionArt.svelte';
   import FormInput from './FormInput.svelte';
   import TauriTitlebar from './TauriTitlebar.svelte';
   import { DEBUG_FORM } from '#lib/debug.ts';
@@ -237,25 +238,26 @@
 <svelte:window onkeydown={handlePageKeydown} />
 
 <main
-  class="connection-page min-h-[100vh] min-h-dvh flex flex-col overflow-y-scroll font-ui"
-  style:background="linear-gradient(in oklab 135deg, var(--gb-bg), color-mix(in oklab, var(--gb-bg) 90%, var(--gb-accent)))"
+  class="connection-page min-h-[100vh] min-h-dvh flex flex-col overflow-y-scroll font-ui bg-bg"
 >
   <TauriTitlebar variant="standalone" />
-  <div class="connection-content flex-1 flex items-start justify-center px-4 pt-6">
-    <div class="connection-card w-full max-w-lg space-y-6">
-      <div class="connection-branding text-center mb-6">
-        <img src={asset('glowing-bear.svg')} alt="logo" class="connection-logo w-20 h-20 mx-auto mb-2" />
-        <h1 class="connection-title text-3xl font-bold text-text">Glowing Bear</h1>
+  <div class="connection-content flex-1 flex items-start justify-center px-3 py-6">
+    <div class="connection-card w-full max-w-lg">
+      <div class="connection-branding">
+        <ConnectionArt />
+        <h1 class="connection-title text-3xl font-bold">Glowing Bear</h1>
 
-        <p class="connection-subtitle text-sm text-text-secondary mt-1">WeeChat web frontend</p>
+        <p class="connection-subtitle text-sm mt-1">WeeChat web frontend</p>
       </div>
 
       <form
         onsubmit={(e) => { e.preventDefault(); handleConnect(); }}
-        class="connection-form bg-panel rounded-lg p-6 space-y-4 border border-border"
+        class="connection-form p-6 space-y-5"
+        aria-labelledby="connect-heading"
       >
-        <div class="connection-host-row grid grid-cols-4 gap-2">
-          <div class="connection-host-field col-span-3">
+        <h2 id="connect-heading" class="connection-heading text-2xl font-bold text-text">Connect to WeeChat</h2>
+        <div class="connection-host-row grid grid-cols-[minmax(0,1fr)_5.25rem] items-end gap-2">
+          <div class="connection-host-field">
             <label for="host" class="block text-xs text-text-secondary mb-1">WeeChat relay hostname</label>
             <div class="relative">
               <Monitor size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
@@ -273,7 +275,7 @@
               />
             </div>
           </div>
-          <div class="connection-port-field min-w-[5rem]">
+          <div class="connection-port-field">
             <label for="port" class="block text-xs text-text-secondary mb-1">Port</label>
             <FormInput
               id="port"
@@ -318,34 +320,40 @@
           </div>
         </div>
 
-        <div class="connection-tls-row flex items-center gap-2">
+        <div class="connection-tls-row grid grid-cols-[auto_auto_1fr] items-center gap-x-2">
           <input
             id="tls"
             data-testid="tls-checkbox"
             type="checkbox"
             bind:checked={tls}
             onchange={() => { toggleTLS(); }}
+            aria-describedby={tls ? undefined : 'tls-note'}
             class="mr-1"
           />
           <Lock size={16} class="text-text-secondary flex-shrink-0" />
-          <label for="tls" class="text-sm text-text">
-            Encryption. <strong class="text-text">Strongly recommended!</strong>
-          </label>
+          <label for="tls" class="text-sm text-text">Use TLS encryption</label>
+          {#if !tls}
+            <p id="tls-note" class="col-start-3 mt-1 text-xs text-text-secondary">Without TLS, others on the network may read your messages.</p>
+          {/if}
         </div>
 
-        <div class="connection-savepassword-row flex items-center gap-2">
+        <div class="connection-savepassword-row grid grid-cols-[auto_auto_1fr] items-center gap-x-2">
           <input
             id="savepassword"
             data-testid="savepassword-checkbox"
             type="checkbox"
             bind:checked={savepassword}
             onclick={toggleSavePassword}
+            aria-describedby={savepassword ? 'savepassword-note' : undefined}
             class="mr-1"
           />
           <Save size={16} class="text-text-secondary flex-shrink-0" />
           <label for="savepassword" class="text-sm text-text">
             Save password in your browser
           </label>
+          {#if savepassword}
+            <p id="savepassword-note" class="col-start-3 mt-1 text-xs text-text-secondary">The password is stored unencrypted on this device.</p>
+          {/if}
         </div>
 
         {#if savepassword}
@@ -475,6 +483,7 @@
       <div class="info-accordion-container space-y-2">
         <details
           open
+          name="help"
           class="info-accordion bg-panel rounded border border-border"
           data-info-section="about"
         >
@@ -483,12 +492,14 @@
           >
             <img src={asset('glowing-bear.svg')} class="w-4 h-4" alt="" />About
           </summary>
-          <div class="info-accordion-content px-4 pb-3 text-sm text-text-secondary space-y-2">
-            <p>Glowing Bear is a free, open-source web frontend for WeeChat. It connects straight to your WeeChat relay, with no server in between.</p>
+          <div class="info-accordion-content grid gap-x-8 gap-y-2 md:grid-cols-2 px-4 pb-3 text-sm text-text-secondary">
+            <p>Glowing Bear is a free, open-source web frontend for <a href="https://weechat.org" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">WeeChat</a>. WeeChat runs on your server or computer and stays connected, so you can open the same chats with their history on a computer, a tablet or a phone.</p>
+            <p>Glowing Bear connects straight to your WeeChat relay, with no server in between. It can show linked images and videos in the chat, notify you about mentions and change its look with themes or your own CSS.</p>
+            <p>This version is the original AngularJS app rewritten in Svelte.</p>
             <p data-testid="app-version">Version {appVersion} · <a href={`https://github.com/torhve/glowing-bear/releases/tag/v${appVersion}`} target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">What's new</a></p>
           </div>
         </details>
-        <details class="info-accordion bg-panel rounded border border-border" data-info-section="getting-started">
+        <details name="help" class="info-accordion bg-panel rounded border border-border" data-info-section="getting-started">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Rocket size={14} />Getting started
           </summary>
@@ -498,13 +509,13 @@
               <li>Add one encrypted relay. On WeeChat 4.10.1 or newer: <code class="font-mono">/relay add tls.api 9010</code>. On older versions: <code class="font-mono">/relay add tls.weechat 9001</code>, or <code class="font-mono">ssl.weechat</code> before WeeChat 4.0.</li>
               <li>Give it a password: <code class="font-mono">/set relay.network.password &lt;password&gt;</code></li>
               <li>Put the certificate and its key in one file at <code class="font-mono">relay.network.tls_cert_key</code>, or <code class="font-mono">ssl_cert_key</code> before WeeChat 4.0.</li>
-              <li>Enter the address, port and password above, turn on Encryption and click Connect.</li>
+              <li>Enter the address, port and password above, turn on TLS encryption and click Connect.</li>
             </ol>
             <p>The <a href="https://github.com/torhve/glowing-bear#getting-started-for-users" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:no-underline transition-colors">README</a> covers reverse proxies and certificates in more detail.</p>
           </div>
         </details>
         {#if isWindowsTauri()}
-          <details class="info-accordion bg-panel rounded border border-border" data-info-section="flags">
+          <details name="help" class="info-accordion bg-panel rounded border border-border" data-info-section="flags">
             <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
               <Globe size={14} />Flag emoji rendering on Windows
             </summary>
@@ -513,7 +524,7 @@
             </div>
           </details>
         {/if}
-        <details class="info-accordion bg-panel rounded border border-border" data-info-section="usage">
+        <details name="help" class="info-accordion bg-panel rounded border border-border" data-info-section="usage">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <Keyboard size={14} />Keyboard shortcuts
           </summary>
@@ -582,7 +593,7 @@
           </div>
         </details>
         {#if canInstall()}
-          <details class="info-accordion bg-panel rounded border border-border" data-info-section="install">
+          <details name="help" class="info-accordion bg-panel rounded border border-border" data-info-section="install">
             <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
               <Download size={14} />Install app
             </summary>
@@ -593,7 +604,7 @@
             </div>
           </details>
         {/if}
-        <details class="info-accordion bg-panel rounded border border-border" data-info-section="get-involved">
+        <details name="help" class="info-accordion bg-panel rounded border border-border" data-info-section="get-involved">
           <summary class="info-accordion-summary px-4 py-2 text-sm font-medium text-text hover:bg-surface-raised transition-colors">
             <MessageCircle size={14} />Get involved
           </summary>
@@ -605,3 +616,84 @@
     </div>
   </div>
 </main>
+
+<style>
+  /* Every selector lies in :where() and has no weight, so custom CSS that uses
+     these class names still wins. */
+
+  /* Checkboxes and the scrollbar follow the theme. */
+  :where(.connection-page) { color-scheme: dark; }
+  :where(:global(:is([data-theme="light"], [data-theme="base16-light"], [data-theme="base16-solarized-light"])) .connection-page) { color-scheme: light; }
+
+  :where(.connection-branding) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    min-height: 10.625rem;
+    padding: 1.5rem;
+    border: 1px solid var(--gb-border);
+    border-bottom: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: var(--gb-panel);
+    color: var(--gb-text);
+  }
+  :where(.connection-subtitle) { font-size: 0.875rem; }
+  :where(.connection-form) {
+    border: 1px solid var(--gb-border);
+    border-radius: 0 0 1.25rem 1.25rem;
+    background: light-dark(color-mix(in oklab, var(--gb-bg) 30%, #fff), var(--gb-panel));
+  }
+  :where(.connection-form label) { font-size: 0.875rem; }
+  :where(.connection-form :global(.form-input)) { min-height: 2.875rem; border-radius: 0.625rem; font-size: 1rem; }
+  :where(.connection-form [type="checkbox"]) { width: 1.0625rem; height: 1.0625rem; }
+  :where(.connection-form [type="submit"]) { min-height: 3rem; border-radius: 0.625rem; font-size: 1rem; }
+  :where(.info-accordion-container) { margin-top: 1.5rem; }
+
+  @media (min-width: 48rem) {
+    /* The card, the help headings and About are 47rem high together and lie in
+       the middle of the window. The place is fixed, because centering would
+       move the form whenever another help panel opens. In a low window the card
+       gets lower first, so About still fits. */
+    :where(.connection-content) { padding-top: max(1.5rem, (100dvh - 47rem) / 2); }
+    :where(.connection-card) { display: grid; grid-template-columns: 46% minmax(0, 1fr); max-width: 64rem; }
+    :where(.connection-branding) {
+      justify-content: start;
+      min-height: min(36rem, 100dvh - 14.25rem);
+      padding: min(4vw, 3.125rem);
+      text-align: center;
+      border-right: 0;
+      border-bottom: 1px solid var(--gb-border);
+      border-radius: 1.25rem 0 0 1.25rem;
+    }
+    :where(.connection-title) { font-size: min(5vw, 3.125rem); line-height: 1.15; letter-spacing: -0.03em; }
+    :where(.connection-subtitle) { font-size: 1.0625rem; }
+    :where(.connection-heading) { font-size: 1.75rem; letter-spacing: -0.02em; }
+    :where(.connection-form) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: min(5vh, 3rem) min(5vw, 4rem);
+      border-left: 0;
+      border-radius: 0 1.25rem 1.25rem 0;
+    }
+    :where(.info-accordion-container, .connection-card > button) { grid-column: 1 / -1; }
+  }
+
+  /* On a wide window the help headings share one row and the open panel lies
+     under it. A browser without ::details-content keeps the stacked panels. */
+  @supports selector(::details-content) {
+    @media (min-width: 48rem) {
+      :where(.info-accordion-container) { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; row-gap: 0.5rem; }
+      :where(.info-accordion-container:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(4, auto); }
+      :where(.info-accordion) { display: contents; }
+      :where(.info-accordion-summary) { grid-row: 1; padding-inline: 0.5rem; border-radius: 0.375rem; }
+      :where(.info-accordion)::details-content { grid-area: 2 / 1 / auto / -1; contain: inline-size; border-radius: 0.5rem; }
+      /* The closed panels lie in the same cell, so only the open one is painted. */
+      :where(.info-accordion[open])::details-content { background: var(--gb-panel); }
+      :where(.info-accordion-content) { padding: 0.875rem; }
+    }
+  }
+</style>

@@ -1,5 +1,5 @@
 /**
- * The help panels under the connect form.
+ * The help panels under the connect form and the notes under its checkboxes.
  *
  * About names the version from package.json and links to its release notes.
  * Install app explains how to install Glowing Bear, so it shows only where it is
@@ -76,6 +76,21 @@ describe('About', () => {
         const line = render().querySelector('[data-testid="app-version"]');
         expect(line?.textContent).toBe(`Version ${version} · What's new`);
         expect(line?.querySelector('a')?.getAttribute('href')).toBe(`https://github.com/torhve/glowing-bear/releases/tag/v${version}`);
+    });
+});
+
+describe('Notes under the checkboxes', () => {
+    it('says what a missing TLS and a saved password mean only while it is true', () => {
+        const root = render();
+        const note = (id: string) => root.querySelector(`#${id}-note`)?.textContent;
+        const click = (id: string) => { root.querySelector<HTMLInputElement>(`#${id}`)?.click(); flushSync(); };
+
+        expect(note('tls')).toContain('Without TLS');
+        expect(note('savepassword')).toBeUndefined();
+        click('tls');
+        click('savepassword');
+        expect(note('tls')).toBeUndefined();
+        expect(note('savepassword')).toContain('unencrypted');
     });
 });
 
