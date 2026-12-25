@@ -576,6 +576,9 @@
 
 /* WeeChat protocol color rules — base 16 palette for light themes */
 [data-theme="light"], [data-theme="base16-light"], [data-theme="base16-solarized-light"] {
+  /* The nick of a mention. The yellow of the dark themes cannot be read here. */
+  --gb-highlight-text: #9a4a00;
+
   .cef-0 { color: #000000; }
   .cef-1 { color: #7f0000; }
   .cef-2 { color: #009300; }
@@ -1899,7 +1902,7 @@
   .cob-lightcyan { background-color: var(--gb-cob-lightcyan); }
   .cob-gray { background-color: var(--gb-cob-gray); }
   .cob-brown { background-color: var(--gb-cob-brown); }
-  .cob-default { background-color: var(--gb-bg); }
+  .cob-default { background-color: transparent; }
   /* WeeChat semantic style color classes — resolve per-theme via --gb-cof-* / --gb-cob-* vars */
   .cof-chat_nick_self { color: var(--gb-cof-white); font-weight: bold; }
   .cof-chat_nick { color: var(--gb-cof-cyan); }
@@ -1981,7 +1984,12 @@
   .cwb-lightcyan { background-color: var(--gb-cob-lightcyan); }
   .cwb-gray { background-color: var(--gb-cob-gray); }
   .cwb-brown { background-color: var(--gb-cob-brown); }
-  .cwb-default { background-color: var(--gb-bg); }
+  .cwb-default { background-color: transparent; }
+  /* Reversed text is drawn with inverted colors, so it needs a background to invert. */
+  :is(.cob-default, .cwb-default).a-r { background-color: var(--gb-bg); }
+
+  /* A line that mentions you. */
+  .bufferline.highlight { background-color: var(--gb-ribbon-light); }
 
   .btn-glow {
     transition: box-shadow 0.3s var(--ease-out-smooth), background-color 0.2s ease;
