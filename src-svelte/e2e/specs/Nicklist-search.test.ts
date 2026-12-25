@@ -92,7 +92,7 @@ test('clearing search restores all nicks', async () => {
     }).toPass({ timeout: 10000 });
 });
 
-test('search filters by both nick names and group names', async () => {
+test('every nick left by the search contains the searched text', async () => {
     await ensureNicksPresent(page);
 
     const searchInput = page.getByTestId('nicklist-search');

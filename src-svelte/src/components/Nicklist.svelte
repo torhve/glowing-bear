@@ -43,7 +43,7 @@
 
   /* Use $derived.by() for explicit dependency tracking — ensures Svelte 5
          tracks all reactive reads (searchQueryLower, $currentBuffer) even when
-         accessed inside nested callbacks like .filter() and .some(). */
+         accessed inside nested callbacks like .map() and .filter(). */
   let filteredNickGroups = $derived.by(() => {
     const query = searchQuery.toLowerCase();
     const nicklist = current?.nicklist;
@@ -51,11 +51,14 @@
     return (Object.entries(nicklist) as [string, NickGroup][])
       // The root group (nicks with no group) is kept: it renders as bare rows
       // without a section box, above the grouped sections.
-      .filter(([name, group]) => {
-        if (!query) return true;
-        return name.toLowerCase().includes(query) ||
-          group.nicks.some((nick: Nick) => nick.name.toLowerCase().includes(query));
+      .map(([name, group]): [string, NickGroup] => {
+        if (!query) return [name, group];
+        // Only the nicks are searched. The list does not show the names of the
+        // groups, which are "000|o" for the operators and the like.
+        const nicks = group.nicks.filter((nick: Nick) => nick.name.toLowerCase().includes(query));
+        return [name, { ...group, nicks }];
       })
+      .filter(([, group]) => !query || group.nicks.length > 0)
       // WeeChat's root group is the ungrouped nicks; keep it first so they read
       // as a preamble to the grouped sections.
       .sort((a, b) => (isRootGroup(a[0]) ? -1 : isRootGroup(b[0]) ? 1 : 0));

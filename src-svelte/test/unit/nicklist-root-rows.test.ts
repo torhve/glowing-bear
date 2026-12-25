@@ -39,6 +39,18 @@ function showNicklist(groups: Record<string, Nick[]>) {
     flushSync();
 }
 
+function shownNicks(target: HTMLElement): (string | undefined)[] {
+    return [...target.querySelectorAll('[data-testid="nick-item"] .nick-name')].map((el) => el.textContent?.trim());
+}
+
+function search(target: HTMLElement, query: string): (string | undefined)[] {
+    const input = target.querySelector('[data-testid="nicklist-search"]') as HTMLInputElement;
+    input.value = query;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    return shownNicks(target);
+}
+
 afterEach(async () => {
     await teardown();
     activeBufferId.set('');
@@ -76,5 +88,45 @@ describe('nicklist root rows', () => {
 
         expect(target.querySelectorAll('[data-testid="nick-item"]')).toHaveLength(1);
         expect(target.querySelectorAll('.nick-group')).toHaveLength(1);
+    });
+});
+
+describe('nicklist search', () => {
+    const channel = {
+        root: [nick('albert'), nick('zoe')],
+        '000|o': [nick('alice'), nick('bob')],
+        '999|...': [nick('mallory'), nick('zed')],
+    };
+
+    it('shows only the matching nicks of each group', () => {
+        showNicklist(channel);
+        const target = render(Nicklist, { forceShow: true });
+
+        expect(search(target, 'AL')).toEqual(['albert', 'alice', 'mallory']);
+    });
+
+    it('does not match the names of the groups, which are not on screen', () => {
+        showNicklist(channel);
+        const target = render(Nicklist, { forceShow: true });
+
+        // "o" is in "000|o" too, and that must not bring alice back.
+        expect(search(target, 'o')).toEqual(['zoe', 'bob', 'mallory']);
+        expect(search(target, '|')).toEqual([]);
+    });
+
+    it('leaves no divider of a group without a match', () => {
+        showNicklist(channel);
+        const target = render(Nicklist, { forceShow: true });
+
+        search(target, 'bob');
+        expect(target.querySelectorAll('.nick-group')).toHaveLength(1);
+    });
+
+    it('shows everyone again when the search is cleared', () => {
+        showNicklist(channel);
+        const target = render(Nicklist, { forceShow: true });
+
+        search(target, 'bob');
+        expect(search(target, '')).toEqual(['albert', 'zoe', 'alice', 'bob', 'mallory', 'zed']);
     });
 });
