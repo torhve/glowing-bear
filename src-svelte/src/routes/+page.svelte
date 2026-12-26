@@ -440,6 +440,7 @@
       }
       case 'toggle-nicklist': {
         e.preventDefault();
+        if (noNicklist) return;
         const s = get(settings);
         updateSettings({ showNicklist: !s.showNicklist });
         return;
@@ -619,6 +620,12 @@
   let isMobileState = $state(typeof window !== 'undefined' && window.innerWidth < 768);
   // Whether current buffer has nick data to display (used for auto-hiding nicklist)
   let hasCurrentBufferNicklist = $derived(bufferHasNicklist($chatDisplay.buffer));
+  // The list has come and nobody is in it, like in WeeChat's own buffer or in a private
+  // chat. Turning it on or off there would change nothing on the screen, only the next
+  // channel. On a phone `alwaysnicklist` opens the panel even then.
+  let noNicklist = $derived(
+    Boolean($chatDisplay.buffer?.nicklistFetched) && !hasCurrentBufferNicklist && !(isMobileState && $settings.alwaysnicklist),
+  );
   // Where the current touch started, or nothing until a touchstart lands. `inNicklist`
   // used to be a separate `$state` that only the handlers read, reset at the end of every
   // gesture for no effect — touchstart overwrote it anyway.
@@ -769,7 +776,7 @@
   <ConnectionForm onBack={editingConnection ? () => { editingConnection = false; } : undefined} />
 {:else}
   <div class="main-layout h-dvh flex flex-col bg-bg" data-testid="chat-view">
-    <TopBar isMobile={isMobileState} bufferListOpen={showBufferList} onBufferListToggle={toggleBufferListOnMobile} onBufferSelect={hideBufferListOnMobile} onSearchOpen={showBufferListOnMobile} onNicklistToggle={() => { if (isMobile()) { nicklistOpenOnMobile = !nicklistOpenOnMobile; if (nicklistOpenOnMobile) showBufferList = false; } else updateSettings({ showNicklist: !$settings.showNicklist }); }} />
+    <TopBar isMobile={isMobileState} noNicklist={noNicklist} bufferListOpen={showBufferList} onBufferListToggle={toggleBufferListOnMobile} onBufferSelect={hideBufferListOnMobile} onSearchOpen={showBufferListOnMobile} onNicklistToggle={() => { if (isMobile()) { nicklistOpenOnMobile = !nicklistOpenOnMobile; if (nicklistOpenOnMobile) showBufferList = false; } else updateSettings({ showNicklist: !$settings.showNicklist }); }} />
     <div class="main-content relative flex-1 flex overflow-hidden">
       {#if !isMobileState}
         <BufferList altKeyPressed={_altKeyPressed} onBufferSelect={hideBufferListOnMobile} />

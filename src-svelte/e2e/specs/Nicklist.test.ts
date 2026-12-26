@@ -141,6 +141,23 @@ test('should hide nicklist on buffers without nick data', async () => {
     }
 });
 
+// WeeChat's own buffer has no nicklist. A click there used to turn the list off with nothing
+// to see, and the list was then missing in the next channel.
+test('the nicklist button is off in a buffer without a nicklist', async () => {
+    await setSettings(page, { showNicklist: true });
+    const button = page.getByTestId('nicklist-button');
+    await switchToBuffer(page, 'weechat');
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute('title', 'This buffer has no nicklist');
+    // The shortcut works outside of a text field only.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Alt+n');
+
+    await switchToBuffer(page, '#glowing-bear');
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('nicklist')).toBeVisible();
+});
+
 // Live REST event handling: a part emits nicklist_nick_removing (full nick
 // object) and a join emits nicklist_nick_added (new nick id). Both were
 // silently dropped before the mapping fix — this guards the regression.

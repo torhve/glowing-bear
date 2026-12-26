@@ -20,7 +20,7 @@
   import MessageSquare from '@lucide/svelte/icons/message-square';
   import { asset } from '$app/paths';
 
-  let { onBufferSelect = () => {}, onSearchOpen = () => {}, onNicklistToggle = () => {}, onBufferListToggle = () => {}, isMobile = false, bufferListOpen = false } = $props();
+  let { onBufferSelect = () => {}, onSearchOpen = () => {}, onNicklistToggle = () => {}, onBufferListToggle = () => {}, isMobile = false, bufferListOpen = false, noNicklist = false } = $props();
 
   // The buffer list is always on screen on desktop and an opt-in overlay on
   // mobile. Deriving visibility here from the two facts — rather than taking a
@@ -156,12 +156,13 @@
       <button
         data-tauri-drag-region="false"
         onclick={() => onNicklistToggle()}
+        disabled={noNicklist}
         class={[
-          'top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors',
-          { 'bg-surface-raised': showNicklist && !isMobile }
+          'top-bar-btn text-sm text-text-secondary enabled:hover:text-text enabled:hover:bg-surface-raised disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition',
+          { 'bg-surface-raised': showNicklist && !isMobile && !noNicklist }
         ]}
         aria-label="Toggle nicklist"
-        title="Toggle nicklist (Alt+n)"
+        title={noNicklist ? 'This buffer has no nicklist' : 'Toggle nicklist (Alt+n)'}
         data-testid="nicklist-button"
       >
         <Users size={16} />
