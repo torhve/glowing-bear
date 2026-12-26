@@ -978,7 +978,8 @@ function sendAsync(message: string): Promise<ProtocolMessage> {
                 reject(new Error('Connection closed before response received'));
                 return;
             }
-            if (callbacks[cbId]) {
+            // Every connection counts from 1 again, so a newer request may have this id by now
+            if (callbacks[cbId]?.reject === reject) {
                 delete callbacks[cbId];
                 console.error('[connect] timeout id=' + cbId);
                 reject(new Error('Request timeout'));
