@@ -90,8 +90,10 @@
 <div class="toast-stack fixed right-4 z-50 flex flex-col gap-2 max-w-sm font-ui" data-testid="toast-container">
   {#each _displayToasts as toast (toast.id)}
     <div
-      class:toast-removing={_removing.has(toast.id)}
-      class="relative group toast-wrapper"
+      class={[
+        'relative group toast-wrapper',
+        { 'toast-removing': _removing.has(toast.id) }
+      ]}
     >
       <div
         class="toast-item {getTypeClass(toast.type)} rounded-lg shadow-lg px-4 py-3 flex items-start gap-2 relative z-10"
@@ -107,10 +109,12 @@
         <div class="flex-1 min-w-0">
           <span class="toast-message text-sm">{toast.message}</span>
           {#if toast.messageFn}
-            <!-- _tick creates reactive dependency for second-by-second countdown updates -->
-            <!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
-            {@const _ = _tick}
-            <span class="block text-xs opacity-70 mt-0.5">Reconnecting in {toast.messageFn()}...</span>
+            <!-- _tick creates reactive dependency for second-by-second countdown updates.
+                 The {#if} reads the derived so it re-evaluates each tick; an unread $derived would never run. -->
+            {const _ = $derived(_tick)}
+            {#if _ >= 0}
+              <span class="block text-xs opacity-70 mt-0.5">Reconnecting in {toast.messageFn()}...</span>
+            {/if}
           {/if}
         </div>
         <button

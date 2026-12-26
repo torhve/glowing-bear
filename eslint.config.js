@@ -28,6 +28,10 @@ export default ts.config(
     rules: {
       'svelte/indent': ['error', { indent: 2 }],
       'svelte/no-trailing-spaces': 'error',
+      // Deprecated Svelte syntax (5.62+): {@const} and class: directives.
+      // valid-compile reports any compiler warning as a lint error.
+      'svelte/no-at-const-tags': 'error',
+      'svelte/valid-compile': 'error',
     }
   },
   {

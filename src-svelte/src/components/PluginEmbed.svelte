@@ -230,11 +230,16 @@
   }
 </script>
 
-<div class="embed-wrapper font-ui" class:shown={visible}>
+<div class={['embed-wrapper font-ui', { shown: visible }]}>
   <button
     data-testid="show-embed"
-    class="embed-show-btn show-btn m-1 px-3 py-1.5 rounded text-sm font-medium transition-colors {(!plugin.nsfw ? 'text-[var(--gb-link)] hover:text-[var(--gb-link-hover)]' : 'bg-warning/20 text-warning hover:bg-warning/30 hover:text-warning/90')}"
-    class:hidden={visible}
+    class={[
+      'embed-show-btn show-btn m-1 px-3 py-1.5 rounded text-sm font-medium transition-colors',
+      !plugin.nsfw
+        ? 'text-[var(--gb-link)] hover:text-[var(--gb-link-hover)]'
+        : 'bg-warning/20 text-warning hover:bg-warning/30 hover:text-warning/90',
+      { hidden: visible }
+    ]}
     title={`Show ${plugin.name}`}
     aria-label={`Show ${plugin.name}`}
     // The icon beside the label is decoration, and the aria-label overrides the
@@ -252,7 +257,7 @@
     {/if}
     <span class="show-btn-text">Show {plugin.name}</span>
   </button>
-  <div class="embed-area" class:visible>
+  <div class={['embed-area', { visible }]}>
     {#if isNsfw}
       <div class="embed nsfw-warning bg-warning/20 border border-warning/40 rounded p-2 text-sm text-warning">
         ⚠️ NSFW content hidden.

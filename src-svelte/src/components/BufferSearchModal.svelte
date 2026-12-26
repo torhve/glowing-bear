@@ -263,24 +263,24 @@
         class="buffer-search-ruler absolute -left-[9999px] top-0 whitespace-pre text-xs font-bold opacity-0 pointer-events-none select-none"
       >{'0'.repeat(RULER_CHARS)}</span>
       {#each groupedBuffers as group, idx (group.number)}
-        {@const shortName = group.buffers.map(b => b.shortName).join(', ')}
-        {@const fullName = group.buffers.map(b => b.fullName).join(', ')}
-        {@const isActive = idx === activeIndex}
+        {const shortName = $derived(group.buffers.map(b => b.shortName).join(', '))}
+        {const fullName = $derived(group.buffers.map(b => b.fullName).join(', '))}
+        {const isActive = $derived(idx === activeIndex)}
         <!-- A row that matched on its channel topic says so on a third line. A group merges
              buffers under one number, so the line shows the first member whose topic matched. -->
-        {@const topicHit = searchNeedle === ''
+        {const topicHit = $derived(searchNeedle === ''
           ? undefined
-          : group.buffers.find(b => topicMatchesQuery(b, searchNeedle))}
+          : group.buffers.find(b => topicMatchesQuery(b, searchNeedle)))}
         <!-- Each row can print one chip at its right edge. Highlights and private messages are
              counted alone and in red, as in the buffer list. Without any, the chip counts the
              unread lines in a neutral color. It is drawn over the row, so it costs the topic
              line room as well. -->
-        {@const alerts = group.buffers.reduce((sum, b) => sum + b.notification, 0)}
-        {@const notice = alerts > 0 ? alerts : group.buffers.reduce((sum, b) => sum + b.unread, 0)}
-        {@const badgeDigits = notice > 0 ? String(notice).length : 0}
-        {@const topic = topicHit
+        {const alerts = $derived(group.buffers.reduce((sum, b) => sum + b.notification, 0))}
+        {const notice = $derived(alerts > 0 ? alerts : group.buffers.reduce((sum, b) => sum + b.unread, 0))}
+        {const badgeDigits = $derived(notice > 0 ? String(notice).length : 0)}
+        {const topic = $derived(topicHit
           ? topicExcerpt(topicHit.rtitle, searchNeedle, topicCapacity(String(group.number).length, rowMetrics, badgeDigits))
-          : null}
+          : null)}
         <button
           onclick={() => handleBufferClick(group.buffers[0]!)}
           class="buffer-search-item w-full px-3 py-3 text-left flex items-center relative rounded hover:bg-surface-raised transition-colors {isActive ? 'buffer-search-item-active !bg-accent-strong' : ''}"

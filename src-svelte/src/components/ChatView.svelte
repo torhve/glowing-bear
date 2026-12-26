@@ -519,8 +519,10 @@
     <button
       type="button"
       data-testid="history-retry"
-      class="font-ui rounded px-3 py-1 text-xs font-medium bg-surface-raised text-text-secondary hover:text-text transition-colors"
-      class:mt-1={table}
+      class={[
+        'font-ui rounded px-3 py-1 text-xs font-medium bg-surface-raised text-text-secondary hover:text-text transition-colors',
+        { 'mt-1': table }
+      ]}
       onclick={handleFetchMore}
     >
       Try again
@@ -530,9 +532,10 @@
   {#snippet fetchMoreInner(table: boolean)}
     {#if historyCapped}
       <p
-        class="font-ui text-xs font-medium text-text-muted"
-        class:px-3={!table}
-        class:py-1={!table}
+        class={[
+          'font-ui text-xs font-medium text-text-muted',
+          { 'px-3': !table, 'py-1': !table }
+        ]}
         data-testid="history-capped"
       >
         History limit reached
@@ -605,10 +608,14 @@
     onscroll={handleScroll}
     oncopy={handleCopy}
     data-testid="chat-messages"
-    class="chat-messages flex-1 overflow-y-auto overflow-x-hidden bg-bg"
-    class:favorite-font={!current || !isFreeBuffer(current)}
-    class:free-font={current && isFreeBuffer(current)}
-    class:hideTime={current?.hideBufferLineTimes}
+    class={[
+      'chat-messages flex-1 overflow-y-auto overflow-x-hidden bg-bg',
+      {
+        'favorite-font': !current || !isFreeBuffer(current),
+        'free-font': current && isFreeBuffer(current),
+        hideTime: current?.hideBufferLineTimes
+      }
+    ]}
     style="font-size: var(--font-size, 13px);"
   >
     {#if !current}

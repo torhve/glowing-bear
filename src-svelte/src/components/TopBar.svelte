@@ -57,8 +57,10 @@
           aria-label="Toggle buffer list"
           aria-expanded={bufferListOpen}
           title="Toggle buffer list"
-          class="app-logo-btn flex-shrink-0 rounded hover:bg-surface-raised transition-colors"
-          class:bg-surface-raised={bufferListOpen}
+          class={[
+            'app-logo-btn flex-shrink-0 rounded hover:bg-surface-raised transition-colors',
+            { 'bg-surface-raised': bufferListOpen }
+          ]}
         >
           <img src={asset('glowing-bear.svg')} alt="" class="app-logo w-5 h-5" />
         </button>
@@ -148,11 +150,13 @@
       <button
         data-tauri-drag-region="false"
         onclick={() => onNicklistToggle()}
-        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
+        class={[
+          'top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors',
+          { 'bg-surface-raised': showNicklist }
+        ]}
         aria-label="Toggle nicklist"
         title="Toggle nicklist (Alt+n)"
         data-testid="nicklist-button"
-        class:bg-surface-raised={showNicklist}
       >
         <Users size={16} />
       </button>

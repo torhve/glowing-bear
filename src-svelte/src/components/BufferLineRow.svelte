@@ -254,19 +254,19 @@
   {:else}
     <tr class={['bufferline', { highlight: isHighlight }]} data-testid="bufferline-row">
       <td class="time text-right align-top font-mono">
-        <span class="date compact-time" class:repeated-time={isRepeatedTime}>
+        <span class={['date compact-time', { 'repeated-time': isRepeatedTime }]}>
           {#if message.shortTime.includes(':')}
-            {@const parts = message.shortTime.split(':')}
+            {const parts = $derived(message.shortTime.split(':'))}
             {parts[0]}<!----><span class="time-delimiter text-amber-400">:</span><!-- -->{parts.slice(1).join(':')}<!---->
           {:else}
             {message.shortTime}<!---->
           {/if}</span>
       </td>
       <td class="prefix max-w-[130px] align-top whitespace-nowrap text-right overflow-hidden font-mono">
-        <span class="compact-prefix" class:repeated-prefix={isRepeatedPrefix}>
+        <span class={['compact-prefix', { 'repeated-prefix': isRepeatedPrefix }]}>
           <span onclick={handleMention} role="button" tabindex="0" title={extractNick(message.prefixtext)} class="mention-link" onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMention(); } }}>
             {#if message.showHiddenBrackets}<span class="hidden-bracket">&lt;</span>{/if}{#each message.prefix as part, pi (pi)}
-              {@const iconType = getIconType(part)}
+              {const iconType = $derived(getIconType(part))}
               {#if iconType}
                 {#if iconType === 'arrow-right'}
                   <ArrowRight class={(part.classes || []).join(' ')} width={12} height={12} /><!---->

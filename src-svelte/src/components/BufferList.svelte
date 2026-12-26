@@ -188,7 +188,7 @@
               class="buffer-item-enter buffer-item group flex items-center gap-0.5 cursor-pointer rounded-r-md hover:bg-surface-raised active:bg-accent/10 transition-colors duration-150 touch-manipulation select-none {buffer.id === $activeRowId ? 'border-s-[3px] border-s-accent bg-surface-raised' : 'border-s-[3px] border-s-transparent'}"
             >
               {#if getBufferIcon(buffer)}
-                {@const Icon = getBufferIcon(buffer)}
+                {const Icon = $derived(getBufferIcon(buffer))}
                 <div class="w-5 flex-shrink-0 inline-flex items-center justify-center">
                   <Icon size={18} class="-translate-y-[1px] {getIconClass(buffer)}" />
                 </div>
@@ -240,7 +240,7 @@
   </div>
 
   {#if longPressBufferId}
-    {@const targetBuffer = $buffers[longPressBufferId]}
+    {const targetBuffer = $derived($buffers[longPressBufferId])}
     <div
       onclick={(e) => { e.stopPropagation(); clearLongPress(); }}
       onkeydown={(e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); clearLongPress(); } }}
