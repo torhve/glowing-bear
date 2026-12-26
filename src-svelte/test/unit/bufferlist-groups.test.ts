@@ -36,6 +36,14 @@ function groups(target: HTMLElement) {
     ]);
 }
 
+/** The rows of the Pinned group, each with the server it names beside it. */
+function pinnedRows(target: HTMLElement) {
+    return [...target.querySelector('.buffer-group')!.querySelectorAll('[data-testid="buffer-item"]')].map((row) => [
+        row.querySelector('.buffer-name')?.textContent?.trim(),
+        row.querySelector('[data-testid="buffer-server"]')?.textContent?.trim() ?? null,
+    ]);
+}
+
 function render(rows: BufferData[]) {
     buffers.set(Object.fromEntries(rows.map((row) => [row.id, row])));
     activeBufferId.set(rows[0]!.id);
@@ -71,6 +79,30 @@ describe('the groups of the buffer list', () => {
             ['beta', ['three']],
         ]);
         expect(target.querySelectorAll('[data-testid="buffer-pin"]')).toHaveLength(1);
+    });
+
+    it('pinned buffers of one name say their server', () => {
+        const target = render([
+            channel(1, 'alpha', '#support', true),
+            channel(2, 'beta', '#support', true),
+            channel(3, 'beta', '#linux', true),
+        ]);
+
+        expect(pinnedRows(target)).toEqual([['support', 'alpha'], ['support', 'beta'], ['linux', null]]);
+    });
+
+    it('so does one whose namesake is not pinned, and the namesake has the label of its group', () => {
+        const target = render([channel(1, 'alpha', '#support', true), channel(2, 'beta', '#support')]);
+
+        expect(pinnedRows(target)).toEqual([['support', 'alpha']]);
+        expect(groups(target)).toEqual([['Pinned', ['support']], ['beta', ['support']]]);
+        expect(target.querySelectorAll('[data-testid="buffer-server"]')).toHaveLength(1);
+    });
+
+    it('two buffers of one name on one server have nothing to add', () => {
+        const target = render([channel(1, 'alpha', '#support', true), channel(2, 'alpha', 'support', true)]);
+
+        expect(pinnedRows(target)).toEqual([['support', null], ['support', null]]);
     });
 
     it('without a pinned buffer there is no such group', () => {

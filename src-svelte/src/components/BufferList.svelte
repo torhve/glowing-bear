@@ -63,6 +63,13 @@
     return groups;
   }
 
+  // The Pinned group has no label with the server. A buffer there names its server when
+  // another server has a buffer of the same name, like #support on two networks.
+  function sharesName(buf: BufferPresentation): boolean {
+    const name = getDisplayName(buf);
+    return sortedBuffers.some((other) => other.server !== buf.server && getDisplayName(other) === name);
+  }
+
   function handleBufferClick(bufferId: string) {
     clearLongPress();
     // A retained row is a frozen conversation: selecting it moves the retained
@@ -201,6 +208,10 @@
               <span class="buffer-name align-middle text-sm sm:text-xs {getNotifyClass(buffer)} min-w-0 truncate">
                 {getDisplayName(buffer)}
               </span>
+              {#if group.key === 'pinned' && buffer.server && sharesName(buffer)}
+                <!-- The name comes first. The server gets the rest of the row, at least a few letters of it. -->
+                <span class="buffer-server min-w-8 flex-1 truncate text-[11px]/4 text-text-secondary" data-testid="buffer-server">{buffer.server}</span>
+              {/if}
               {#if buffer.pinned}
                 <span class="buffer-pin ms-auto flex-shrink-0 text-text-secondary" role="img" aria-label="Pinned" data-testid="buffer-pin"><Pin size={12} /></span>
               {/if}
