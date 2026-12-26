@@ -12,8 +12,9 @@
   import Search from '@lucide/svelte/icons/search';
   import Users from '@lucide/svelte/icons/users';
   import Settings from '@lucide/svelte/icons/settings';
-  import Power from '@lucide/svelte/icons/power';
+  import LogOut from '@lucide/svelte/icons/log-out';
   import TauriTitlebar from '#components/TauriTitlebar.svelte';
+  import TopicBar from '#components/TopicBar.svelte';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import MessageSquare from '@lucide/svelte/icons/message-square';
@@ -43,8 +44,10 @@
 </script>
 
 <header data-testid="top-bar" class="top-bar-safe font-ui">
-  <div class="top-bar-inner h-[var(--spacing-topbar-height,40px)] bg-surface-raised border-b border-border flex items-center px-2 space-x-2" data-tauri-drag-region>
-    <div class="flex items-center gap-1 flex-1 min-w-0" data-tauri-drag-region>
+  <div class="top-bar-inner h-[var(--spacing-topbar-height,40px)] bg-input-bg border-b border-border flex items-center px-2 space-x-2" data-tauri-drag-region>
+    <!-- On a computer the brand is a bit narrower than the buffer list (w-48 lg:w-52),
+         so the topic starts above the first column of the messages. -->
+    <div class="app-brand flex items-center gap-1 min-w-0 {isMobile ? 'flex-1' : 'flex-shrink-0 w-45.5 lg:w-49.5'}" data-tauri-drag-region>
       <TauriTitlebar variant="inline" />
       {#if isMobile}
         <!-- Tapping the brand is how the Angular app opened the buffer list, so on
@@ -57,33 +60,36 @@
           aria-label="Toggle buffer list"
           aria-expanded={bufferListOpen}
           title="Toggle buffer list"
-          class={[
-            'app-logo-btn flex-shrink-0 rounded hover:bg-surface-raised transition-colors',
-            { 'bg-surface-raised': bufferListOpen }
-          ]}
+          class="app-logo-btn flex-shrink-0 rounded-md"
         >
           <img src={asset('glowing-bear.svg')} alt="" class="app-logo w-5 h-5" />
         </button>
       {:else}
-        <img src={asset('glowing-bear.svg')} alt="logo" class="app-logo w-5 h-5 flex-shrink-0" />
+        <img src={asset('glowing-bear.svg')} alt="logo" class="app-logo w-5 h-5 flex-shrink-0" data-tauri-drag-region />
       {/if}
       {#if bufferListVisible}
-        <span data-testid="app-title" class="text-sm font-bold text-text whitespace-nowrap">Glowing Bear</span>
-        {#if $weechatVersion.length > 0}
-          <span class="weechat-version hidden sm:inline text-xs text-text-muted whitespace-nowrap">| WeeChat {$weechatVersion.join('.')}</span>
-        {/if}
+        <span data-testid="app-title" class="min-w-0 truncate pe-px text-sm font-bold text-text" data-tauri-drag-region>Glowing Bear</span>
       {:else}
         <BufferHotlist onBufferSelect={onBufferSelect} />
       {/if}
     </div>
 
-    <div class="flex items-center space-x-1">
+    {#if !isMobile}
+      <TopicBar />
+      <!-- The margin keeps the buttons at the right while no buffer is open. -->
+      <span class="top-bar-divider ms-auto w-px h-5 bg-border flex-shrink-0" aria-hidden="true"></span>
+    {/if}
+
+    <div class="flex items-center flex-shrink-0 space-x-1">
       <div class="relative group">
         <div
           id="connection-stats-popover"
           class="absolute right-[50px] top-[calc(100%+6px)] z-50 min-w-[180px] bg-surface-raised border border-border rounded-lg shadow-xl p-3 text-xs opacity-0 transition-opacity duration-150 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
         >
           <div class="popover-arrow absolute -top-1.5 right-4 w-3 h-3 bg-surface-raised border-r border-t border-border rotate-45"></div>
+          {#if $weechatVersion.length > 0}
+            <div class="weechat-version mb-2 font-semibold text-text">WeeChat {$weechatVersion.join('.')}</div>
+          {/if}
           {#if $connectionStats.lastMessageAt > 0}
             <div class="flex items-center gap-2 text-text-secondary mb-2">
               <MessageSquare size={14} />
@@ -138,7 +144,7 @@
       <button
         data-tauri-drag-region="false"
         popovertarget="buffer-search-modal"
-        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
+        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors"
         aria-label="Search buffers"
         title="Search buffers (Alt+G)"
         data-testid="search-button"
@@ -151,8 +157,8 @@
         data-tauri-drag-region="false"
         onclick={() => onNicklistToggle()}
         class={[
-          'top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors',
-          { 'bg-surface-raised': showNicklist }
+          'top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors',
+          { 'bg-surface-raised': showNicklist && !isMobile }
         ]}
         aria-label="Toggle nicklist"
         title="Toggle nicklist (Alt+n)"
@@ -164,7 +170,7 @@
       <button
         data-tauri-drag-region="false"
         popovertarget="settings-modal"
-        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded transition-colors"
+        class="top-bar-btn text-sm text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors"
         aria-label="Settings"
         title="Settings"
         data-testid="settings-button"
@@ -177,11 +183,11 @@
           data-tauri-drag-region="false"
           data-testid="disconnect-button"
           onclick={handleDisconnect}
-          class="top-bar-btn text-sm text-danger hover:text-danger hover:bg-surface-raised rounded transition-colors"
-          aria-label="Disconnect"
-          title="Disconnect"
+          class="top-bar-btn text-sm text-danger hover:text-danger hover:bg-surface-raised rounded-md transition-colors"
+          aria-label="Disconnect from WeeChat"
+          title="Disconnect from WeeChat"
         >
-          <Power size={16} />
+          <LogOut size={16} />
         </button>
       {/if}
     </div>

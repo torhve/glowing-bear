@@ -42,7 +42,7 @@ test('should display multiple buffer items', async () => {
 });
 
 test('should highlight the active buffer', async () => {
-    await expect(page.locator('[data-testid="buffer-item"].border-s-accent')).toBeVisible();
+    await expect(page.locator('[data-testid="buffer-item"][aria-current="true"]')).toBeVisible();
 });
 
 test('should switch buffers when clicking a buffer item', async () => {
@@ -62,9 +62,9 @@ test('should toggle server grouping in buffer list', async () => {
     await page.evaluate(() => {
         (window as any).__setGbSettings?.({ orderbyserver: false });
     });
-    await expect(toggleBtn).toHaveAttribute('title', 'Group by server', { timeout: 5000 });
+    await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false', { timeout: 5000 });
     await toggleBtn.click();
-    await expect(toggleBtn).toHaveAttribute('title', 'Switch to list view', { timeout: 5000 });
+    await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });
 });
 
 test('should show buffer search input in topbar', async () => {

@@ -37,7 +37,7 @@ test('should display nicklist when enabled in settings', async () => {
 test('should have nicklist search input', async () => {
     const searchInput = page.getByTestId('nicklist-search');
     await expect(searchInput).toBeVisible();
-    await expect(searchInput).toHaveAttribute('placeholder', 'Search nicks...');
+    await expect(searchInput).toHaveAccessibleName('Search nicks');
 });
 
 test('should filter nicks when searching', async () => {

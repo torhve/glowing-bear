@@ -75,3 +75,17 @@ test('topic text truncates with ellipsis for very long topic', async () => {
     const availableWidth = (barBox!.width - 80); // subtract icon + channel name + separator + padding
     expect(topicBox!.width, 'topic text should be truncated to fit').toBeLessThan(availableWidth + 25);
 });
+
+test('the pin stays in its place when the topic gets long', async () => {
+    await switchToBuffer(page, '#glowing-bear');
+    const topic = page.locator('.topic-text').first();
+    const pinLeft = () => page.getByTestId('pin-buffer').evaluate((el) => el.getBoundingClientRect().left);
+
+    await irc.setTopic('#glowing-bear', 'Short');
+    await expect(topic).toHaveText('Short', { timeout: 10000 });
+    const place = await pinLeft();
+
+    await irc.setTopic('#glowing-bear', 'A'.repeat(500));
+    await expect(topic).toContainText('AAAA', { timeout: 10000 });
+    expect(await pinLeft()).toBeCloseTo(place, 0);
+});

@@ -1294,7 +1294,7 @@
 <div data-testid="input-bar" class="input-bar-container flex-shrink-0"
   style="padding-bottom: env(safe-area-inset-bottom, 0px);">
 
-  <div class="input-bar-inner bg-panel border-t border-border"
+  <div class="input-bar-inner bg-bg"
     role="group"
   >
 
@@ -1347,7 +1347,9 @@
       </div>
     {/if}
 
-    <div class="input-bar-row flex items-center space-x-2 sm:space-x-1">
+    <!-- One field holds the text and its buttons. They stay at the bottom when the
+         message grows. -->
+    <div class="input-bar-row flex items-end gap-1 rounded-lg border transition-colors {isDraggingFile ? 'border-accent bg-accent/10' : 'border-border bg-input-bg focus-within:border-accent'}">
 
       <input
         id="upload-image-file"
@@ -1384,15 +1386,14 @@
         aria-label="Message"
         placeholder={composerPlaceholder}
         rows={1}
-        class="input-bar-textarea flex-1 min-w-0 bg-input-bg border border-border rounded text-text text-sm placeholder-text-muted focus:outline-none focus:border-accent resize-none transition-colors min-h-9 max-h-[150px] {isDraggingFile ? 'border-accent bg-accent/10' : ''}"
-
+        class="input-bar-textarea self-center flex-1 min-w-0 bg-transparent text-text text-sm placeholder-text-muted focus:outline-none resize-none min-h-8.5 max-h-[150px]"
       ></textarea>
 
       {#if $settings.enableFormatting}
         <button
           onclick={() => showFormatToolbar = !showFormatToolbar}
           data-testid="format-toggle"
-          class="input-bar-format flex-shrink-0 hidden sm:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+          class="input-bar-format flex-shrink-0 hidden sm:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors"
           aria-label="Formatting"
           title="Formatting"
         >
@@ -1403,7 +1404,7 @@
       <button
         onclick={() => fileInputRef?.click()}
         data-testid="upload-image-button"
-        class="input-bar-upload flex-shrink-0 px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        class="input-bar-upload flex-shrink-0 px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors"
         aria-label="Upload image"
         title="Upload image"
       >
@@ -1413,7 +1414,7 @@
       <button
         onclick={() => void runCompletion()}
         data-testid="nick-complete-button"
-        class="input-bar-nickcomplete flex-shrink-0 hidden md:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-border rounded transition-colors"
+        class="input-bar-nickcomplete flex-shrink-0 hidden md:inline-flex px-2 py-2 pointer-coarse:py-3 text-text-secondary hover:text-text hover:bg-surface-raised rounded-md transition-colors"
         aria-label="Complete nick"
         title="Complete nick"
       >
@@ -1425,9 +1426,9 @@
         disabled={!canSend}
         data-testid="send-button"
         aria-label="Send message"
-        class="input-bar-send flex-shrink-0 px-3 py-2 pointer-coarse:py-3 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-border disabled:cursor-not-allowed text-white rounded transition-colors btn-glow"
+        class="input-bar-send flex-shrink-0 px-2.5 py-2 pointer-coarse:px-3 pointer-coarse:py-3 bg-accent-strong hover:bg-accent-strong-hover disabled:bg-transparent disabled:text-text-muted disabled:cursor-not-allowed text-white rounded-md transition-colors btn-glow"
       >
-        <Send size={16} />
+        <Send size={18} />
       </button>
     </div>
     {#if composerNotice}
@@ -1502,11 +1503,20 @@ padding: var(--spacing-input-bar-padding-y, 5px) var(--spacing-input-bar-padding
 
   /* Symmetric vertical padding on the input row — equal space above/below textarea */
   .input-bar-row {
-padding: var(--spacing-input-bar-row-padding-y, 1px) 0;
+    /* The border takes 1px of the padding, so the bar is no taller for it. */
+    padding: calc(var(--spacing-input-bar-row-padding-y, 1px) - 1px) 4px;
   }
 
   .input-bar-textarea {
 padding: var(--spacing-textarea-padding-y, 8px) var(--spacing-textarea-padding-x, 12px);
+  }
+
+  /* With a mouse a theme can make the text taller than the buttons (dark-spacious).
+     They move up to stay in the middle of its last line. */
+  @media (pointer: fine) {
+    .input-bar-row button {
+      margin-bottom: calc(var(--spacing-textarea-padding-y, 8px) - 8px);
+    }
   }
 
   /* Reduced padding on small screens to prevent icon clipping */
@@ -1517,6 +1527,14 @@ padding: var(--spacing-input-bar-padding-y, 3px) var(--spacing-input-bar-padding
 
     .input-bar-textarea {
 padding: var(--spacing-textarea-padding-y, 6px) var(--spacing-textarea-padding-x, 8px);
+    }
+  }
+
+  /* On a touch screen the text is as tall as the buttons, so a tap anywhere in
+     the field starts writing. */
+  @media (pointer: coarse) {
+    .input-bar-textarea {
+      padding-block: 12px;
     }
   }
 </style>

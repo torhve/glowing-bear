@@ -9,8 +9,8 @@
   import { getBufferIconName, getDisplayName, makeKeyboardActivatable } from '#lib/utils.ts';
   import { get } from 'svelte/store';
   import { tooltipAttachment } from '#lib/utils/bufferTooltip.ts';
-  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-  import List from '@lucide/svelte/icons/list';
+  import FolderTree from '@lucide/svelte/icons/folder-tree';
+  import Pin from '@lucide/svelte/icons/pin';
   import Hash from '@lucide/svelte/icons/hash';
   import User from '@lucide/svelte/icons/user';
   import Server from '@lucide/svelte/icons/server';
@@ -30,10 +30,10 @@
   // as a connection that dropped.
   const isLive = $derived($chatDisplay.live);
   let sortedBuffers = $derived(isLive ? $sidebarRows : $retainedRows);
-  let groupedBuffers = $derived(
+  let bufferGroups = $derived(
     $settings.orderbyserver
       ? groupByServer(sortedBuffers)
-      : { 'All': sortedBuffers }
+      : [{ key: 'all', label: 'All', buffers: sortedBuffers }]
   );
 
   // Long-press context menu state
@@ -42,14 +42,23 @@
   let longPressMenuY = $state(0);
   let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function groupByServer(bufs: BufferPresentation[]) {
-    const groups: Record<string, BufferPresentation[]> = {};
+  interface BufferGroup {
+    key: string;
+    label: string;
+    buffers: BufferPresentation[];
+  }
+
+  // Pinned buffers come first in the sorted rows whatever their server is, so they
+  // get a group of their own. Under its server, one pinned buffer would pull the
+  // whole server above the others.
+  function groupByServer(bufs: BufferPresentation[]): BufferGroup[] {
+    const groups: BufferGroup[] = [];
     for (const buf of bufs) {
-      const server = buf.server || 'General';
-      if (!groups[server]) {
-        groups[server] = [];
-      }
-      groups[server].push(buf);
+      const label = buf.pinned ? 'Pinned' : buf.server || 'General';
+      const key = buf.pinned ? 'pinned' : `server:${label}`;
+      const group = groups.find((g) => g.key === key);
+      if (group) group.buffers.push(buf);
+      else groups.push({ key, label, buffers: [buf] });
     }
     return groups;
   }
@@ -145,34 +154,30 @@
 </script>
 
 <nav aria-label="Buffers" class="w-56 sm:w-48 lg:w-52 bg-panel border-r border-border flex flex-col font-ui" data-testid="buffer-list">
-  <div class="buffer-list-header h-[var(--spacing-buffer-list-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-2">
-    <div class="flex items-center space-x-1">
-      <button
-        onclick={toggleServers}
-        class="text-text-muted hover:text-text p-2 pointer-coarse:p-3 rounded transition-colors"
-        aria-label={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
-        title={$settings.orderbyserver ? 'Switch to list view' : 'Group by server'}
-        data-testid="toggle-server-groups"
-      >
-        {#if $settings.orderbyserver}
-          <List size={16} />
-        {:else}
-          <LayoutGrid size={16} />
-        {/if}
-      </button>
-    </div>
+  <div class="buffer-list-header h-[var(--spacing-buffer-list-header-height,40px)] flex-shrink-0 flex items-center justify-between ps-3.5 pe-1.5">
+    <span class="buffer-list-title text-sm font-semibold text-text">Buffers</span>
+    <!-- The icon is the one Settings uses for the same option, and it stays the same. The
+         background says whether the option is on, as it does on the nicklist button. -->
+    <button
+      onclick={toggleServers}
+      class="p-1.5 pointer-coarse:p-3 rounded-md transition-colors hover:text-text hover:bg-surface-raised {$settings.orderbyserver ? 'bg-surface-raised text-text' : 'text-text-muted'}"
+      aria-label="Group by server"
+      aria-pressed={$settings.orderbyserver}
+      title="Group by server"
+      data-testid="toggle-server-groups"
+    >
+      <FolderTree size={16} />
+    </button>
   </div>
 
-  <div class="flex-1 overflow-y-auto" data-testid="buffer-list-items">
-    {#each Object.entries(groupedBuffers) as [groupName, groupBufs] (groupName)}
-      <div class="buffer-group border-b border-border">
+  <div class="flex-1 overflow-y-auto px-1.5 pb-1.5 space-y-2" data-testid="buffer-list-items">
+    {#each bufferGroups as group (group.key)}
+      <div class="buffer-group">
         {#if $settings.orderbyserver}
-          <div class="buffer-group-label text-xs font-bold text-text-muted bg-input-bg flex items-center gap-1">
-            <Server size={12} />{groupName}
-          </div>
+          <div class="buffer-group-label text-[11px] font-semibold text-text-secondary truncate">{group.label}</div>
         {/if}
         <div class="buffer-item-list">
-          {#each groupBufs as buffer, i (buffer.id)}
+          {#each group.buffers as buffer, i (buffer.id)}
             <div
               role="button"
               tabindex="0"
@@ -185,22 +190,25 @@
               aria-current={buffer.id === $activeRowId ? 'true' : undefined}
               {@attach tooltipAttachment(buffer)}
               style="--i: {i}"
-              class="buffer-item-enter buffer-item group flex items-center gap-0.5 cursor-pointer rounded-r-md hover:bg-surface-raised active:bg-accent/10 transition-colors duration-150 touch-manipulation select-none {buffer.id === $activeRowId ? 'border-s-[3px] border-s-accent bg-surface-raised' : 'border-s-[3px] border-s-transparent'}"
+              class="buffer-item-enter buffer-item group relative flex items-center gap-1 cursor-pointer rounded-md transition-colors duration-150 touch-manipulation select-none {buffer.id === $activeRowId ? 'bg-accent/15 before:absolute before:start-0 before:inset-y-1.5 before:w-0.75 before:rounded-full before:bg-accent' : 'hover:bg-surface-raised active:bg-accent/10'}"
             >
               {#if getBufferIcon(buffer)}
                 {const Icon = $derived(getBufferIcon(buffer))}
                 <div class="w-5 flex-shrink-0 inline-flex items-center justify-center">
-                  <Icon size={18} class="-translate-y-[1px] {getIconClass(buffer)}" />
+                  <Icon size={16} class={getIconClass(buffer)} />
                 </div>
               {/if}
               <span class="buffer-name align-middle text-sm sm:text-xs {getNotifyClass(buffer)} min-w-0 truncate">
                 {getDisplayName(buffer)}
               </span>
+              {#if buffer.pinned}
+                <span class="buffer-pin ms-auto flex-shrink-0 text-text-secondary" role="img" aria-label="Pinned" data-testid="buffer-pin"><Pin size={12} /></span>
+              {/if}
               {#if getEffectiveUnread(buffer) > 0}
                 <Badge
                   variant={buffer.notification > 0 ? 'danger' : 'default'}
                   mode="subtle"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold"
+                  class="{buffer.pinned ? '' : 'ms-auto'} -my-1 flex-shrink-0 text-[11px] font-semibold"
                   data-testid="unread-badge"
                 >
                   {getBadgeCount(buffer)}
@@ -209,30 +217,13 @@
               {#if getQuickKeyIndex(buffer) !== null}
                 <Badge
                   mode="bright"
-                  class="absolute left-1 top-1/2 -translate-y-1/2 h-4 text-[10px] font-bold shadow-sm px-1"
+                  class="absolute left-0 top-1/2 -translate-y-1/2 h-4 text-[10px] font-bold shadow-sm px-1"
                   data-testid="quick-key"
                 >
                   {getQuickKeyIndex(buffer)}
                 </Badge>
               {/if}
             </div>
-
-            <style>
-                        /* Spacing — overridable by themes via --spacing-* vars */
-                        .buffer-item {
-                          padding: var(--spacing-buffer-item-padding-y, 8px) var(--spacing-buffer-item-padding-x, 12px);
-                        }
-
-                        .buffer-item-list {
-                          display: flex;
-                          flex-direction: column;
-                          gap: var(--spacing-buffer-group-gap, 2px);
-                        }
-
-                        .buffer-group-label {
-                          padding: var(--spacing-buffer-group-label-padding, 4px 8px);
-                        }
-             </style>
           {/each}
         </div>
       </div>
@@ -266,3 +257,22 @@
     </div>
   {/if}
 </nav>
+
+<style>
+  /* Spacing, which themes change through the --spacing-* variables. :where() gives the
+     rules no weight, so a plain class in the custom CSS wins over them. */
+  :where(.buffer-item) {
+    /* The list keeps 6px on each side, so the row gives them back. */
+    padding: var(--spacing-buffer-item-padding-y, 8px) calc(var(--spacing-buffer-item-padding-x, 12px) - 6px);
+  }
+
+  :where(.buffer-item-list) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-buffer-group-gap, 2px);
+  }
+
+  :where(.buffer-group-label) {
+    padding: var(--spacing-buffer-group-label-padding, 4px 8px);
+  }
+</style>

@@ -795,7 +795,7 @@
       <!-- The open phone list covers the chat, so the keyboard must not reach it. -->
       <main inert={isMobileState && showBufferList} class="chat-area flex-1 flex flex-col min-w-0">
         <ConnectionBanner onEditConnection={() => { editingConnection = true; }} onLeave={() => { editingConnection = false; disconnect(); }} />
-        <ChatView onCommands={(commands: ChatScrollCommands | null) => { chatScrollCommands.current = commands; }} />
+        <ChatView showTopic={isMobileState} onCommands={(commands: ChatScrollCommands | null) => { chatScrollCommands.current = commands; }} />
         <InputBar />
       </main>
       {#if $settings.showNicklist && !isMobileState && hasCurrentBufferNicklist}

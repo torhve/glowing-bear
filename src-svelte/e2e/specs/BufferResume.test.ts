@@ -53,7 +53,7 @@ test('should restore last viewed buffer after reconnect', async () => {
     // Verify the active buffer item is highlighted in the buffer list. Exact name:
     // a substring match would also hit buffers like exec.gbtest-free-history.
     const activeItem = bufferItemForName(page, 'glowing-bear').first();
-    await expect(activeItem).toHaveClass(/border-s-accent/);
+    await expect(activeItem).toHaveAttribute('aria-current', 'true');
 });
 
 test('should restore last viewed buffer after disconnect/reconnect via helper', async () => {
@@ -69,7 +69,7 @@ test('should restore last viewed buffer after disconnect/reconnect via helper', 
     await expect(page.getByTestId('topic-bar')).toContainText('gbtest', { timeout: 10000 });
 
     const activeItem = bufferItemForName(page, 'gbtest').first();
-    await expect(activeItem).toHaveClass(/border-s-accent/);
+    await expect(activeItem).toHaveAttribute('aria-current', 'true');
 });
 
 test('should fall back to weechat core when last viewed buffer no longer exists', async () => {

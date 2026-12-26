@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { NickGroup, Nick } from '#lib/types.ts';
   import { isRootGroup } from '#lib/nicklistGroup.ts';
-  import Users from '@lucide/svelte/icons/users';
   import Search from '@lucide/svelte/icons/search';
   import { pendingBufferSwitch, newPendingSwitch, getBuffer, clearPendingSwitchIfCurrent } from '#lib/stores/models.ts';
   import { chatDisplay } from '#lib/stores/chatPresentation.ts';
@@ -64,9 +63,14 @@
       .sort((a, b) => (isRootGroup(a[0]) ? -1 : isRootGroup(b[0]) ? 1 : 0));
   });
 
+  // The number next to the title counts everybody, also while a search hides some.
+  let nickCount = $derived(
+    Object.values(current?.nicklist ?? {}).reduce((sum: number, group: NickGroup) => sum + group.nicks.length, 0),
+  );
+
   function nickSectionClass(groupName: string): string {
     // Root nicks have no header and no section box — they are bare rows.
-    return isRootGroup(groupName) ? '' : 'nick-group border-b border-border';
+    return isRootGroup(groupName) ? '' : 'nick-group';
   }
 
   function getPrefixClass(prefix: string): string {
@@ -92,9 +96,14 @@
 </script>
 
 {#if showNicklist && hasNicklist}
-  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden font-ui" data-testid="nicklist">
-    <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
-      <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
+  <!-- The members belong to the open channel, so beside the messages the list has their
+       background and only a line between them. Over the messages, on a phone, it is a panel. -->
+  <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 {onClose ? 'bg-panel' : 'bg-bg'} border-l border-border flex flex-col overflow-hidden font-ui" data-testid="nicklist">
+    <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] flex-shrink-0 flex items-center justify-between px-3">
+      <span class="nicklist-title flex items-baseline gap-1.5 text-sm font-semibold">
+        Nicklist
+        {#if isLive}<span class="nicklist-count text-xs font-normal text-text-secondary" data-testid="nicklist-count">{nickCount}</span>{/if}
+      </span>
       {#if !isLive}
         <!-- The members are who was in the room when the session died, not who is
              in it now. Saying so is the difference between a cached list and a
@@ -115,7 +124,7 @@
       {/if}
     </div>
 
-    <div class="nicklist-search-area border-b border-border">
+    <div class="nicklist-search-area">
       <div class="relative">
         <Search size={14} class="nicklist-search-icon absolute left-2 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
         <!-- Uncontrolled input: oninput reads from DOM and updates $state.
@@ -125,20 +134,21 @@
           id="nicklist-search"
           data-testid="nicklist-search"
           aria-label="Search nicks"
-          placeholder="Search nicks..."
+          placeholder="Search"
           autocapitalize="off"
           oninput={(e) => { searchQuery = (e.target as HTMLInputElement).value; }}
-          class="form-input w-full bg-input-bg border border-border rounded text-text focus:outline-none focus:border-accent hover:border-text-muted placeholder-text-muted transition-colors pl-8 pr-2 py-1 pointer-coarse:py-2 text-xs"
+          class="form-input w-full bg-input-bg border border-border rounded-md text-text focus:outline-none focus:border-accent hover:border-text-muted placeholder-text-muted transition-colors pl-7 pr-2 py-1 pointer-coarse:py-2 text-xs"
         />
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto" data-testid="nicklist-items">
+    <div class="flex-1 overflow-y-auto px-1 pb-1.5 space-y-2" data-testid="nicklist-items">
       {#snippet nickBody(nick: Nick)}
-        <span class="nick-prefix text-xs {getPrefixClass(getPrefix(nick.prefix))} mr-1">
+        <!-- The prefix has a column of its own, so all names start at the same place. -->
+        <span class="nick-prefix w-[11px] flex-shrink-0 text-center text-xs {getPrefixClass(getPrefix(nick.prefix))} mr-[3px]">
           {getPrefix(nick.prefix)}
         </span>
-        <span class="nick-name text-sm truncate {nickNameClasses(nick.nameClasses)}">
+        <span class="nick-name text-base/5 truncate {nickNameClasses(nick.nameClasses)}">
           {nick.name}
         </span>
       {/snippet}
@@ -148,7 +158,8 @@
             {#if isLive}
               <div
                 data-testid="nick-item"
-                class="nick-item nick-item-live flex items-center hover:bg-surface-raised transition-colors"
+                class="nick-item nick-item-live flex items-center cursor-pointer rounded-md pointer-coarse:min-h-9 hover:bg-surface-raised transition-colors"
+                title={nick.name}
                 onclick={() => openQuery(nick)}
                 role="button"
                 tabindex="0"
@@ -162,30 +173,19 @@
               <!-- A row that looks clickable and does nothing is worse than one
                    that does not look clickable. A /query needs a session, and a
                    retained view has none. -->
-              <div data-testid="nick-item" class="nick-item nick-item-cached flex items-center transition-colors">
+              <div data-testid="nick-item" class="nick-item nick-item-cached flex items-center pointer-coarse:min-h-9 transition-colors" title={nick.name}>
                 {@render nickBody(nick)}
               </div>
             {/if}
           {/each}
         </div>
-
-        <style>
-      /* Spacing — overridable by themes via --spacing-* vars */
-      .nicklist-search-area {
-        padding: var(--spacing-nick-search-padding, 4px 8px);
-      }
-
-      .nick-item {
-        padding: var(--spacing-nick-item-padding-y, 2px) var(--spacing-nick-item-padding-x, 12px);
-      }
-    </style>
       {/each}
     </div>
   </aside>
 {:else if showNicklist && !hasNicklist && onClose}
   <aside aria-label="Nicklist" class="w-52 sm:w-28 lg:w-30 bg-panel border-l border-border flex flex-col overflow-hidden font-ui" data-testid="nicklist">
-    <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] bg-surface-raised border-b border-border flex items-center justify-between px-3">
-      <span class="nicklist-title flex items-center gap-1.5"><Users size={14} />Nicklist</span>
+    <div class="nicklist-header h-[var(--spacing-nicklist-header-height,40px)] flex-shrink-0 flex items-center justify-between px-3">
+      <span class="nicklist-title text-sm font-semibold">Nicklist</span>
       {#if onClose}
         <button
           type="button"
@@ -204,3 +204,18 @@
     </div>
   </aside>
 {/if}
+
+<style>
+  /* Spacing, which themes change through the --spacing-* variables. :where() gives the
+     rules no weight, so a plain class in the custom CSS wins over them. */
+  :where(.nicklist-search-area) {
+    padding: var(--spacing-nick-search-padding, 4px 8px);
+  }
+
+  :where(.nick-item) {
+    /* The list keeps 4px on each side. With the default padding the prefixes start
+       under the edge of the search field, and a long name ends close to the border. */
+    padding-block: var(--spacing-nick-item-padding-y, 2px);
+    padding-inline: calc(var(--spacing-nick-item-padding-x, 12px) - 8px) calc(var(--spacing-nick-item-padding-x, 12px) - 10px);
+  }
+</style>
