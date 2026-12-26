@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setSettings } from '../helpers/connection';
 import { openSettings, closeSettings } from '../helpers/settings';
-import { waitForBuffer, switchToBuffer } from '../helpers/buffers';
+import { waitForBuffer, switchToBuffer, bufferItemForName } from '../helpers/buffers';
 import { createConnectedPage } from '../fixtures/auth';
 import { irc } from '../helpers/irc-control';
 
@@ -175,4 +175,20 @@ test('keeps the nicklist in sync through live part/join churn', async () => {
 
     await irc.botJoin('#glowing-bear');
     await expect(bot.first()).toBeVisible({ timeout: 15000 });
+});
+
+// The chat stays readable when the connection drops, so the button has to know the same
+// about it as before. The last test in the file, because the page stays disconnected.
+test('the nicklist button stays off when the connection drops', async () => {
+    const button = page.getByTestId('nicklist-button');
+    await switchToBuffer(page, 'weechat');
+    await expect(button).toBeDisabled();
+
+    await page.evaluate(() => (window as any).__getSession?.()?.getSocket?.()?.close(3000, 'test drop'));
+    await expect(page.getByTestId('connection-banner')).toBeVisible({ timeout: 10000 });
+    await expect(button).toBeDisabled();
+
+    await bufferItemForName(page, '#glowing-bear').first().click();
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('nicklist')).toBeVisible();
 });

@@ -33,6 +33,7 @@ import {
     planRetainedHandoff,
     releaseRetainedSnapshot,
     retainedBufferCount,
+    retainedBufferData,
     retainedLineIds,
 } from '#lib/stores/retainedChat.ts';
 
@@ -180,6 +181,19 @@ describe('capture', () => {
         expect(retained.lines[0]!.tags).not.toContain('after-capture');
         expect(retained.presentation.localVariables).toEqual({ pinned: 'true' });
         expect(retained.nicklist.root).toBeUndefined();
+    });
+
+    // An empty nicklist alone does not say whether nobody is there or it has not come yet.
+    it('remembers which nicklists have come', () => {
+        connectProfile();
+        seed(KEY_CORE, CORE, 'core', 0).nicklistFetched = true;
+        seed(KEY_CHANNEL, CHANNEL, '#glowing-bear', 1);
+
+        expect(captureRetainedState(1).captured).toBe(true);
+        const retained = getRetainedSnapshot()!.buffers;
+
+        expect(retainedBufferData(retained.get(KEY_CORE)!).nicklistFetched).toBe(true);
+        expect(retainedBufferData(retained.get(KEY_CHANNEL)!).nicklistFetched).toBe(false);
     });
 
     it('drops plugin metadata, which can carry a function', () => {
