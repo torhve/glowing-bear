@@ -1446,7 +1446,8 @@ export function setActiveBuffer(bufferId: string): boolean {
                 "→",
                 buffer.shortName || buffer.fullName,
             );
-        previousBufferId.set(prevId);
+        // Selecting the open buffer again leaves nothing, so the way back stays.
+        if (prevId !== bufferId) previousBufferId.set(prevId);
     } else if (prevId) {
         if (DEBUG_BUFFERS)
             console.log(
@@ -1498,7 +1499,8 @@ export function setActiveBuffer(bufferId: string): boolean {
         if (!buf) continue;
         if (id === prevId) {
             // Leaving a buffer means every currently displayed line has been seen.
-            const updated = { ...buf, active: false };
+            // Selecting the open one again comes here too, and it stays open.
+            const updated = { ...buf, active: id === bufferId };
             setReadBoundary(updated, updated.lines.length - 1);
             updated.unread = 0;
             updated.notification = 0;
