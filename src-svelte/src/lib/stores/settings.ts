@@ -1,6 +1,6 @@
 import { writable, get } from 'svelte/store';
 import type { Settings } from '#lib/types.ts';
-import { isTheme, type Theme } from '#lib/themes.ts';
+import { isTheme, themeKind, type Theme } from '#lib/themes.ts';
 import { parseJSON, readString, remove, writeJSON } from '#lib/storage.ts';
 
 export const settings = writable<Settings>({
@@ -12,6 +12,7 @@ export const settings = writable<Settings>({
     autoconnect: false,
     useTotp: false,
     // Issue #13: one palette per OS scheme. `theme.ts` picks which one is on screen.
+    themeMode: 'system',
     themeDark: 'dark',
     themeLight: 'light',
     fontfamily: '',
@@ -52,19 +53,6 @@ const LEGACY_THEME_KEY = 'gb_theme';
 const SETTINGS_KEY = 'gb-settings';
 
 /**
- * Read the pre-slot theme key and remove it.
- *
- * The settings blob owns the theme from #13 on, so this is a one-way move rather
- * than a second source the app keeps consulting.
- */
-function takeLegacyThemeKey(): Theme | null {
-    const raw = readString(LEGACY_THEME_KEY);
-    if (raw === null) return null;
-    remove(LEGACY_THEME_KEY);
-    return isTheme(raw) ? raw : null;
-}
-
-/**
  * Fold a pre-#13 profile into the two theme slots.
  *
  * An older profile had one explicit palette, so it pins both slots: upgrading must
@@ -87,6 +75,17 @@ function migrateThemeSlots(saved: Record<string, unknown>, legacyThemeKey: Theme
     if (!isTheme(migrated.themeDark)) delete migrated.themeDark;
     if (!isTheme(migrated.themeLight)) delete migrated.themeLight;
 
+    // Before the mode existed, one palette in both slots was the way to keep one look.
+    // Such a profile gets the mode of that palette, so the look stays. The same goes
+    // for a mode whose slot holds a palette of the other kind. An older version, which
+    // knows only the slots, can leave one there.
+    const { themeDark, themeLight } = { ...get(settings), ...migrated } as Settings;
+    const mode = migrated.themeMode;
+    const fits = mode === 'system'
+        || (mode === 'dark' && themeKind(themeDark) === 'dark')
+        || (mode === 'light' && themeKind(themeLight) === 'light');
+    if (!fits) migrated.themeMode = themeDark === themeLight ? themeKind(themeDark) : 'system';
+
     return migrated as Partial<Settings>;
 }
 
@@ -94,23 +93,41 @@ function migrateThemeSlots(saved: Record<string, unknown>, legacyThemeKey: Theme
  * Read the stored profile once, at import, and fold it into the store.
  *
  * A present-but-unreadable blob is *not* treated as a fresh profile: it logs and
- * leaves the defaults alone, so a half-written settings file cannot silently
- * discard a legacy palette that the absent-key branch would apply.
+ * leaves the defaults and the storage alone, so a half-written settings file cannot
+ * silently discard a legacy palette that the absent-key branch would apply.
+ *
+ * The settings blob owns the theme from #13 on, so the pre-slot key is moved there
+ * once rather than being a second source the app keeps consulting.
  */
 function loadStoredSettings(): void {
-    const legacyTheme = takeLegacyThemeKey();
+    const legacyKey = readString(LEGACY_THEME_KEY);
     const saved = readString(SETTINGS_KEY);
-    if (saved) {
-        const parsed = parseJSON<Record<string, unknown>>(saved, (e) =>
+    if (!saved && legacyKey === null) return;
+
+    // A profile that only ever wrote the old theme key still keeps its palette.
+    const parsed = saved
+        ? parseJSON<Record<string, unknown>>(saved, (e) =>
             console.error('Failed to parse settings from localStorage', e),
-        );
-        if (parsed && typeof parsed === 'object') {
-            settings.set({ ...get(settings), ...migrateThemeSlots(parsed, legacyTheme) });
+        )
+        : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+
+    const legacyTheme = isTheme(legacyKey) ? legacyKey : null;
+    const migrated = migrateThemeSlots(parsed, legacyTheme);
+    settings.set({ ...get(settings), ...migrated });
+
+    // Without the key only the settings can tell the next start about the palette, so they
+    // are written first. This runs at import, where an error would stop the whole app. In a
+    // full storage the key stays and the next start tries again.
+    if (legacyTheme) {
+        try {
+            writeJSON(SETTINGS_KEY, migrated);
+        } catch (e) {
+            console.error('Failed to move the old theme key into the settings', e);
+            return;
         }
-    } else if (legacyTheme) {
-        // A profile that only ever wrote the old theme key still keeps its palette.
-        settings.set({ ...get(settings), themeDark: legacyTheme, themeLight: legacyTheme });
     }
+    remove(LEGACY_THEME_KEY);
 }
 
 loadStoredSettings();

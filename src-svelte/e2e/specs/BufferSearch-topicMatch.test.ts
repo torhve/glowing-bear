@@ -290,15 +290,14 @@ test('a row that matched on its name marks the name and prints no topic line', a
 });
 
 test('the topic line and its match stay readable in both shipped palettes', async () => {
-    const darkSlot = page.getByTestId('theme-dark-selector');
-    await openSettings(page);
-    const originalSlot = await darkSlot.inputValue();
-    await closeSettings(page);
-
-    for (const palette of [originalSlot, 'light']) {
+    const setMode = async (mode: string) => {
         await openSettings(page);
-        await darkSlot.selectOption({ value: palette });
+        await page.getByTestId(`theme-mode-${mode}`).check();
         await closeSettings(page);
+    };
+
+    for (const palette of ['dark', 'light']) {
+        await setMode(palette);
 
         const rows = await searchFor(QUERY);
         const idx = rows.findIndex((r) => r.name === channel);
@@ -319,9 +318,7 @@ test('the topic line and its match stay readable in both shipped palettes', asyn
         expect(mark.ratio, says('topic match', mark)).toBeGreaterThanOrEqual(4.5);
     }
 
-    await openSettings(page);
-    await darkSlot.selectOption({ value: originalSlot });
-    await closeSettings(page);
+    await setMode('system');
 });
 
 test('the keyboard-selected row keeps its topic line readable', async () => {
