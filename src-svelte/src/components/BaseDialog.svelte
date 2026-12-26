@@ -16,8 +16,9 @@
   let animationClasses = $derived(
     noAnimation ? '' : 'opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95 transition-[opacity,transform,display,overlay] transition-discrete duration-200 ease-out'
   );
+  // Without the animation the chat behind is dimmed all the same, just at once.
   let backdropClasses = $derived(
-    noAnimation ? 'backdrop:bg-black/50 backdrop:opacity-0' : 'backdrop:bg-black/50 backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200'
+    noAnimation ? 'backdrop:bg-black/50' : 'backdrop:bg-black/50 backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200'
   );
 
   let dialogRef = $state<HTMLDialogElement>();
