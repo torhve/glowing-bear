@@ -98,6 +98,23 @@ async function showWindow(): Promise<void> {
     }
 }
 
+// Tell whether the window is in full screen, now and after every resize (no-op outside Tauri).
+// Returns the function that stops it.
+async function watchFullscreen(onChange: (fullscreen: boolean) => void): Promise<() => void> {
+    if (!isTauri()) return () => {};
+    await ensureTauriWindow();
+    if (!tauriWindow) return () => {};
+    try {
+        const win = tauriWindow.getCurrentWindow();
+        const read = async () => onChange(await win.isFullscreen());
+        await read();
+        return await win.onResized(read);
+    } catch (e) {
+        console.warn('Failed to watch full screen:', e);
+        return () => {};
+    }
+}
+
 // Set the OS/taskbar badge count (no-op outside Tauri)
 // macOS: setBadgeLabel, Windows: setOverlayIcon with generated PNG, Linux: setBadgeCount
 async function setBadgeCount(opts: { count: number; type: 'notification' | 'unread' }): Promise<void> {
@@ -132,4 +149,4 @@ async function setBadgeCount(opts: { count: number; type: 'notification' | 'unre
     }
 }
 
-export { isTauri, isWindowsTauri, isMacOSTauri, ensureTauriWindow, minimizeWindow, toggleMaximizeWindow, closeWindow, showWindow, setBadgeCount };
+export { isTauri, isWindowsTauri, isMacOSTauri, ensureTauriWindow, minimizeWindow, toggleMaximizeWindow, closeWindow, showWindow, watchFullscreen, setBadgeCount };
