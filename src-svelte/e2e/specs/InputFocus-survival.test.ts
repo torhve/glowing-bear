@@ -67,7 +67,7 @@ async function focusStaysOnComposer(target: import('@playwright/test').Page, con
 async function activeIndex(items: import('@playwright/test').Locator): Promise<number> {
     const count = await items.count();
     for (let i = 0; i < count; i++) {
-        if (await items.nth(i).evaluate((el) => el.classList.contains('border-s-accent'))) return i;
+        if (await items.nth(i).evaluate((el) => el.ariaCurrent === 'true')) return i;
     }
     throw new Error('no buffer row carries the active marker');
 }
@@ -77,7 +77,7 @@ async function pickSwitchTarget(items: import('@playwright/test').Locator): Prom
     const count = await items.count();
     expect(count, 'the sidebar needs a second buffer to switch to').toBeGreaterThanOrEqual(2);
     for (let i = 0; i < Math.min(count, 9); i++) {
-        if (!(await items.nth(i).evaluate((el) => el.classList.contains('border-s-accent')))) return i;
+        if (!(await items.nth(i).evaluate((el) => el.ariaCurrent === 'true'))) return i;
     }
     throw new Error('every buffer within Alt+1..Alt+9 is already active');
 }
@@ -125,8 +125,8 @@ test('Alt+digit typed in the composer is a character, not a buffer switch', asyn
     await page.keyboard.press('Alt+Digit7');
     await page.keyboard.press('Alt+Digit1');
 
-    await expect(items.nth(activeBefore), 'a quick key switched the buffer from the composer').toHaveClass(/border-s-accent/);
-    await expect(items.nth(activeBefore === 0 ? 1 : 0), 'a quick key landed on another buffer').not.toHaveClass(/border-s-accent/);
+    await expect(items.nth(activeBefore), 'a quick key switched the buffer from the composer').toHaveAttribute('aria-current', 'true');
+    await expect(items.nth(activeBefore === 0 ? 1 : 0), 'a quick key landed on another buffer').not.toHaveAttribute('aria-current', 'true');
     await focusStaysOnComposer(page, 'after Alt+digit pressed in the composer');
 });
 
@@ -139,7 +139,7 @@ test('a clicked buffer switch does not take the composer focus', async () => {
     await expectInputFocused(page);
 
     await items.nth(target).click();
-    await expect(items.nth(target), 'the click did not change the buffer').toHaveClass(/border-s-accent/);
+    await expect(items.nth(target), 'the click did not change the buffer').toHaveAttribute('aria-current', 'true');
 
     // Deliberate: the composer is not focused on a buffer switch. Asserting it
     // here keeps the rule honest — a future auto-focus would fail as a change to

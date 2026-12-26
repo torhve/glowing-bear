@@ -1,25 +1,20 @@
 <script lang="ts">
   import type { BufferLine } from '#lib/types.ts';
   import { get } from 'svelte/store';
-  import { activeBufferId, bufferBottom, buffers, historyCappedFor, recalculateLinesPerScreen, getReadBoundaryIndex, isUserMessageLine, serverNick } from '#lib/stores/models.ts';
+  import { bufferBottom, buffers, historyCappedFor, recalculateLinesPerScreen, getReadBoundaryIndex, isUserMessageLine, serverNick } from '#lib/stores/models.ts';
   import { chatDisplay } from '#lib/stores/chatPresentation.ts';
   import { historyOutcomes, historyUnavailable } from '#lib/stores/historyState.ts';
   import { settings } from '#lib/stores/settings.ts';
-  import { fetchMoreLines, closeBufferOnWeeChat, pinBuffer, unpinBuffer } from '#lib/stores/connectionManager.ts';
+  import { fetchMoreLines } from '#lib/stores/connectionManager.ts';
   import { buildMentionText, isFreeBuffer } from '#lib/utils.ts';
   import { applyComposerEdit, readComposerInput } from '#lib/composerInput.ts';
   import type { ComposerHolder } from '#lib/composerInput.ts';
   import { ChatViewport, createChatDomAdapter, TOUCH_NAVIGATION_THRESHOLD_PX } from '#lib/chatViewport.ts';
   import type { ChatViewportState, ChatScrollCommands } from '#lib/chatViewport.ts';
   import BufferLineRow from '#components/BufferLineRow.svelte';
-  import TopicModal from '#components/TopicModal.svelte';
-  import LinkifiedText from '#components/LinkifiedText.svelte';
+  import TopicBar from '#components/TopicBar.svelte';
   import ChevronUp from '@lucide/svelte/icons/chevron-up';
   import Inbox from '@lucide/svelte/icons/inbox';
-  import FileText from '@lucide/svelte/icons/file-text';
-  import Pin from '@lucide/svelte/icons/pin';
-  import PinOff from '@lucide/svelte/icons/pin-off';
-  import X from '@lucide/svelte/icons/x';
 
   let containerRef = $state<HTMLDivElement>();
   // Live data when there is any; the retained snapshot when the transport has
@@ -49,17 +44,8 @@
   // Optional bridge for siblings that express scroll intent (the global key
   // handler and the message composer). The view publishes commands while it is
   // mounted and retracts them on unmount; the caller never touches the DOM.
-  let { onCommands = undefined }: { onCommands?: (commands: ChatScrollCommands | null) => void } = $props();
-  let topicText = $derived(current?.title?.map(t => t.text).join('') || '');
-
-  // Modes badge: IRC channel buffers only, and only what WeeChat actually
-  // reported. Absent and "" both show nothing — unknown and server-says-none
-  // look alike on purpose (legacy relays before WeeChat 4.3 never report).
-  let modesBadge = $derived(
-    current && current.plugin === 'irc' && current.type === 'channel' && current.modes
-      ? current.modes
-      : '',
-  );
+  // On a computer the topic is in the top bar and showTopic is false.
+  let { onCommands = undefined, showTopic = true }: { onCommands?: (commands: ChatScrollCommands | null) => void; showTopic?: boolean } = $props();
   // Bubble mode: enabled when setting is on AND buffer is a private chat type.
   // Only 'private' type buffers (DCC chats and IRC PMs) get bubbles;
   // server, channel, and other system buffers always use table layout.
@@ -107,36 +93,6 @@
     readEndIndex !== null && messages.length > 0 && !hasUnreadDisplayed
   );
   let readStartIndex = $derived((readEndIndex ?? -1) + 1);
-
-  // Toggle pin/unpin for the currently active buffer via WeeChat localvar_set.
-  function handleTogglePin() {
-    if (!isLive) return;
-    const bufId = get(activeBufferId);
-    if (!bufId) return;
-    const bufferData = get(buffers)[bufId];
-    if (!bufferData) return;
-    const wasPinned = bufferData.pinned;
-    buffers.update(current => {
-      const existing = current[bufId];
-      if (!existing) return current;
-      const updated = { ...current };
-      updated[bufId] = { ...existing, pinned: !wasPinned };
-      return updated;
-    });
-    if (wasPinned) {
-      unpinBuffer(bufId);
-    } else {
-      pinBuffer(bufId);
-    }
-  }
-
-  // Close the currently active buffer via WeeChat /close command.
-  function handleCloseBuffer() {
-    if (!isLive) return;
-    const bufId = get(activeBufferId);
-    if (!bufId) return;
-    closeBufferOnWeeChat(bufId);
-  }
 
   // ---- Viewport ownership ----
   // Every application-driven scroll of the chat container is decided by one
@@ -413,68 +369,9 @@
   });
 </script>
 <div class="chat-view-container flex-1 flex flex-col overflow-hidden">
-  {#if current}
-    <div class="h-[var(--spacing-topicbar-height,32px)] bg-input-bg border-b border-border flex items-center px-3 w-full font-ui" data-testid="topic-bar-container">
-      <!-- Left zone: clickable to open topic modal -->
-      <button
-        type="button"
-        data-testid="topic-bar"
-        popovertarget="topic-modal"
-        class="flex items-center flex-1 min-w-0 text-left text-sm hover:bg-surface transition-colors rounded py-1 pointer-coarse:py-2.5"
-        title="Click to view topic"
-      >
-        <FileText size={14} class="text-text-muted mr-1 flex-shrink-0" />
-        <span class="topic-channel-name text-text flex-shrink-0 whitespace-nowrap">{current.shortName}</span>
-        {#if modesBadge}
-          <span
-            class="topic-modes font-mono text-[11px] text-text-secondary ml-2 flex-shrink-0 max-w-40 truncate overflow-hidden whitespace-nowrap"
-            data-testid="topic-bar-modes"
-            title={modesBadge}
-          >{modesBadge}</span>
-        {/if}
-        <span class="topic-separator text-text-muted mx-2 flex-shrink-0">-</span>
-        <span class="topic-text text-text-secondary truncate overflow-hidden min-w-0">
-          <LinkifiedText text={topicText} />
-        </span>
-      </button>
-
-      <!-- Right zone: action controls (always visible) -->
-      <div class="flex items-center gap-0.5 flex-shrink-0 ml-2" data-testid="topic-controls">
-        <!-- Remote controls are absent, not merely disabled: a retained view has
-             no transport to act on, and an inert button invites a click that
-             cannot do anything. -->
-        {#if isLive}
-          <!-- Pin/Unpin button -->
-          <button
-            type="button"
-            onclick={handleTogglePin}
-            class="text-text-muted hover:text-text p-1 pointer-coarse:p-2.5 rounded transition-colors"
-            data-testid="pin-buffer"
-            aria-label={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
-            title={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
-          >
-            {#if current.pinned}
-              <PinOff size={16} />
-            {:else}
-              <Pin size={16} />
-            {/if}
-          </button>
-
-          <!-- Close button — only show if buffer has no activity (no unread/notification) -->
-          {#if current.notification === 0 && current.unread === 0}
-            <button
-              type="button"
-              onclick={handleCloseBuffer}
-              class="text-text-muted hover:text-danger p-1 pointer-coarse:p-2.5 rounded transition-colors"
-              data-testid="close-buffer"
-              aria-label="Close buffer"
-              title="Close buffer"
-            >
-              <X size={16} />
-            </button>
-          {/if}
-        {/if}
-      </div>
+  {#if showTopic && current}
+    <div class="topic-bar-row h-[var(--spacing-topicbar-height,32px)] flex-shrink-0 bg-input-bg border-b border-border flex items-center px-3 w-full">
+      <TopicBar />
     </div>
   {/if}
 
@@ -645,12 +542,6 @@
   </div>
 
 </div>
-
-<TopicModal
-  topic={current?.title || []}
-  bufferName={current?.shortName || current?.fullName || ''}
-  modes={modesBadge || undefined}
-/>
 
 <style>
   table,

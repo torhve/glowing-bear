@@ -42,7 +42,7 @@ test('should display multiple buffer items', async () => {
 });
 
 test('should highlight the active buffer', async () => {
-    await expect(page.locator('[data-testid="buffer-item"].border-s-accent')).toBeVisible();
+    await expect(page.locator('[data-testid="buffer-item"][aria-current="true"]')).toBeVisible();
 });
 
 test('should switch buffers when clicking a buffer item', async () => {
@@ -62,9 +62,9 @@ test('should toggle server grouping in buffer list', async () => {
     await page.evaluate(() => {
         (window as any).__setGbSettings?.({ orderbyserver: false });
     });
-    await expect(toggleBtn).toHaveAttribute('title', 'Group by server', { timeout: 5000 });
+    await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false', { timeout: 5000 });
     await toggleBtn.click();
-    await expect(toggleBtn).toHaveAttribute('title', 'Switch to list view', { timeout: 5000 });
+    await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });
 });
 
 test('should show buffer search input in topbar', async () => {
@@ -132,9 +132,15 @@ test('should close buffer search with Escape key', async () => {
 });
 
 test('should show close button in topic bar for active buffer', async () => {
-    const closeButtons = page.getByTestId('close-buffer');
-    const count = await closeButtons.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await switchToBuffer(page, '#glowing-bear');
+    await expect(page.getByTestId('close-buffer')).toBeVisible();
+});
+
+test('should offer no close button on the main buffer of WeeChat', async () => {
+    // WeeChat refuses to close it, so the button would do nothing.
+    await switchToBuffer(page, 'weechat');
+    await expect(page.getByTestId('pin-buffer')).toBeVisible();
+    await expect(page.getByTestId('close-buffer')).toHaveCount(0);
 });
 
 test('should display buffer short names in the list', async () => {

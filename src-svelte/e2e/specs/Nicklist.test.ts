@@ -37,7 +37,7 @@ test('should display nicklist when enabled in settings', async () => {
 test('should have nicklist search input', async () => {
     const searchInput = page.getByTestId('nicklist-search');
     await expect(searchInput).toBeVisible();
-    await expect(searchInput).toHaveAttribute('placeholder', 'Search nicks...');
+    await expect(searchInput).toHaveAccessibleName('Search nicks');
 });
 
 test('should filter nicks when searching', async () => {
@@ -139,6 +139,23 @@ test('should hide nicklist on buffers without nick data', async () => {
         // Nicklist should reappear
         await expect(page.getByTestId('nicklist')).toBeVisible({ timeout: 5000 });
     }
+});
+
+// WeeChat's own buffer has no nicklist. A click there used to turn the list off with nothing
+// to see, and the list was then missing in the next channel.
+test('the nicklist button is off in a buffer without a nicklist', async () => {
+    await setSettings(page, { showNicklist: true });
+    const button = page.getByTestId('nicklist-button');
+    await switchToBuffer(page, 'weechat');
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute('title', 'This buffer has no nicklist');
+    // The shortcut works outside of a text field only.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Alt+n');
+
+    await switchToBuffer(page, '#glowing-bear');
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('nicklist')).toBeVisible();
 });
 
 // Live REST event handling: a part emits nicklist_nick_removing (full nick
