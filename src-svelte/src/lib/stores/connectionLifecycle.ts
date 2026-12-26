@@ -81,8 +81,10 @@ export interface ConnectionProfile {
 // ---------------------------------------------------------------------------
 
 /**
- * The retry ladder both transports use: 30s, then x1.5, capped at 5 minutes,
- * retried indefinitely. There is no attempt ceiling, so the UI must show the
+ * The retry ladder both transports use: immediate, then 30s, then x1.5,
+ * capped at 5 minutes, retried indefinitely. The first retry fires at once so
+ * a brief drop recovers without waiting out the ladder; only a failed attempt
+ * pays the wait. There is no attempt ceiling, so the UI must show the
  * attempt count and the next attempt time — never "attempt N of M".
  *
  * It was written out twice (once as three constants in the legacy transport, once
@@ -154,7 +156,8 @@ export function handshakeTimeoutMs(): number {
 
 /**
  * Delay before a retry, where `attempt` is the number of retries that have
- * ALREADY failed — the first retry is `attempt 0` and waits `baseMs`.
+ * ALREADY failed — the first retry is `attempt 0` and fires immediately, then
+ * the ladder runs `baseMs`, `baseMs * factor`, and so on.
  *
  * The zero-based convention is the API orchestrator's, because it owns its counter
  * as a private field. The legacy transport counts attempts 1-based because that
@@ -163,8 +166,9 @@ export function handshakeTimeoutMs(): number {
  * a working ladder until you compare the two transports side by side.
  */
 export function reconnectDelay(attempt: number): number {
+    if (attempt <= 0) return 0;
     return Math.min(
-        RECONNECT_BACKOFF.baseMs * HARNESS_TIMING_SCALE * Math.pow(RECONNECT_BACKOFF.factor, attempt),
+        RECONNECT_BACKOFF.baseMs * HARNESS_TIMING_SCALE * Math.pow(RECONNECT_BACKOFF.factor, attempt - 1),
         RECONNECT_BACKOFF.maxMs * HARNESS_TIMING_SCALE,
     );
 }

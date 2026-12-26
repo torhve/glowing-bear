@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { setSettings, reconnect } from '../helpers/connection';
+import { setSettings, reconnect, failWebSocketAttempts, restoreWebSocket } from '../helpers/connection';
 import { createConnectedPage } from '../fixtures/auth';
 import { setupEffectOrphanFilter } from '../helpers/pageerror';
 
@@ -29,6 +29,10 @@ test.describe('Auto reconnect with countdown banner', () => {
         // Enable autoconnect so the loss schedules a retry
         await setSettings(page, { autoconnect: true });
 
+        // Hold the relay down: the first retry is immediate, so without this it
+        // would reconnect before the wait below could be observed.
+        await failWebSocketAttempts(page);
+
         // Simulate unexpected WebSocket close
         await page.evaluate(() => {
             const ws = (window as any).__getSession?.()?.getSocket?.();
@@ -57,6 +61,10 @@ test.describe('Auto reconnect with countdown banner', () => {
         await expect(page.getByTestId('chat-view')).toBeVisible();
         await setSettings(page, { autoconnect: true });
 
+        // Hold the relay down so the immediate first retry fails and the
+        // countdown that follows can be observed.
+        await failWebSocketAttempts(page);
+
         // Simulate disconnect to schedule a countdown
         await page.evaluate(() => {
             const ws = (window as any).__getSession?.()?.getSocket?.();
@@ -66,7 +74,8 @@ test.describe('Auto reconnect with countdown banner', () => {
         // Wait for the countdown to appear
         await expect(page.getByTestId('connection-banner-countdown')).toBeVisible({ timeout: 10000 });
 
-        // Retry now — should try immediately, not wait for the countdown
+        // Let the retry succeed this time, then cut the countdown short.
+        await restoreWebSocket(page);
         await page.getByTestId('connection-banner-retry').click();
 
         // Should reconnect successfully
@@ -122,7 +131,11 @@ test.describe('Auto reconnect with countdown banner', () => {
         await expect(page.getByTestId('chat-view')).toBeVisible();
         await setSettings(page, { autoconnect: true });
 
-        // First disconnect — should schedule reconnect at 30s
+        // Hold the relay down: the first retry fires immediately and fails, so
+        // the first countdown on screen is the 30s second step.
+        await failWebSocketAttempts(page);
+
+        // First disconnect
         await page.evaluate(() => {
             const ws = (window as any).__getSession?.()?.getSocket?.();
             if (ws) ws.close(3000, 'test disconnect');
@@ -135,21 +148,6 @@ test.describe('Auto reconnect with countdown banner', () => {
         const firstSeconds = await countdownSeconds(page);
         expect(firstSeconds).toBeGreaterThan(20);
         expect(firstSeconds).toBeLessThanOrEqual(30);
-
-        // Intercept WebSocket so the manual reconnect attempt fails immediately
-        await page.evaluate(() => {
-            const OriginalWebSocket = window.WebSocket;
-             
-            const wrapper: any = function (this: WebSocket, url: string | URL, protocols?: string | string[]) {
-                const ws = new OriginalWebSocket(url, protocols);
-                ws.addEventListener('open', () => {
-                    ws.close(3000, 'intercepted');
-                });
-                return ws;
-            };
-            wrapper.prototype = OriginalWebSocket.prototype;
-            (window as any).WebSocket = wrapper;
-        });
 
         // Retry now — triggers an immediate attempt, which the interceptor fails
         await page.getByTestId('connection-banner-retry').click();

@@ -140,13 +140,14 @@ afterEach(() => {
 });
 
 describe('the retry ladder is one ladder', () => {
-    it('waits 30s, then x1.5, and stops growing at 5 minutes', () => {
+    it('retries immediately, then waits 30s, x1.5, and stops growing at 5 minutes', () => {
         // Pinned as numbers on purpose. A ladder that "looks exponential" is not
         // the contract; these intervals are what the countdown toast promises.
-        expect(reconnectDelay(0)).toBe(30_000);
-        expect(reconnectDelay(1)).toBe(45_000);
-        expect(reconnectDelay(2)).toBe(67_500);
-        expect(reconnectDelay(3)).toBe(101_250);
+        expect(reconnectDelay(0)).toBe(0);
+        expect(reconnectDelay(1)).toBe(30_000);
+        expect(reconnectDelay(2)).toBe(45_000);
+        expect(reconnectDelay(3)).toBe(67_500);
+        expect(reconnectDelay(4)).toBe(101_250);
         expect(reconnectDelay(10)).toBe(300_000);
     });
 
@@ -164,7 +165,7 @@ describe('the retry ladder is one ladder', () => {
         const legacyFirstAttempt = 1;
         const apiFirstAttempt = 0;
         expect(reconnectDelay(legacyFirstAttempt - 1)).toBe(reconnectDelay(apiFirstAttempt));
-        expect(reconnectDelay(legacyFirstAttempt - 1)).toBe(30_000);
+        expect(reconnectDelay(legacyFirstAttempt - 1)).toBe(0);
     });
 
     it('keeps the whole ladder identical across the two conventions', () => {

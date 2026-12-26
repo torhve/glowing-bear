@@ -3,9 +3,10 @@
  *
  * The ladder is the part that must not drift. Legacy counted attempts from 1 and
  * passed `reconnectDelay(attempts - 1)`; the API orchestrator counted from 0 and
- * passed `reconnectDelay(attempt)`. Both produced 30 s first, so an off-by-one in
- * the unification would not show up on the first retry — it would silently shift
- * every later interval by one step. These tests pin the whole sequence.
+ * passed `reconnectDelay(attempt)`. Both produced an immediate first retry, so
+ * an off-by-one in the unification would not show up on the first retry — it
+ * would silently shift every later interval by one step. These tests pin the
+ * whole sequence.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
@@ -63,10 +64,10 @@ describe('the shared retry scheduler', () => {
         vi.useRealTimers();
     });
 
-    it('walks 30s -> 45s -> 67.5s -> 101.25s and caps at 300s', () => {
+    it('walks immediate -> 30s -> 45s -> 67.5s -> 101.25s and caps at 300s', () => {
         // 227812.5 is not a rounding error: 30000 * 1.5^5 is genuinely fractional,
         // and the countdown rounds it up for display.
-        const expected = [30_000, 45_000, 67_500, 101_250, 151_875, 227_812.5, 300_000, 300_000];
+        const expected = [0, 30_000, 45_000, 67_500, 101_250, 151_875, 227_812.5, 300_000, 300_000];
         const seen: number[] = [];
 
         for (const ms of expected) {
@@ -84,7 +85,8 @@ describe('the shared retry scheduler', () => {
     it('arms exactly one attempt per failure, in order', () => {
         const { attempt, calls } = attemptSpy();
         scheduleRetry(attempt, () => undefined);
-        vi.advanceTimersByTime(30_000);
+        // The first retry fires immediately, not after the 30 s ladder step.
+        vi.advanceTimersByTime(1);
         expect(calls).toEqual(['wipe', 'open']);
     });
 
@@ -94,7 +96,7 @@ describe('the shared retry scheduler', () => {
         const { attempt, calls } = attemptSpy();
         scheduleRetry(attempt, () => undefined);
         expect(calls).toEqual(['wipe']);
-        vi.advanceTimersByTime(30_000);
+        vi.advanceTimersByTime(1);
         expect(calls).toEqual(['wipe', 'open']);
     });
 

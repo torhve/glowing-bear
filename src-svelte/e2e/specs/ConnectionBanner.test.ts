@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { connectToWeechat, connectLegacyToWeechat, setSettings, waitForAppReady, waitForTransport, clearSettingsBeforeLoad } from '../helpers/connection';
+import { connectToWeechat, connectLegacyToWeechat, setSettings, waitForAppReady, waitForTransport, clearSettingsBeforeLoad, failWebSocketAttempts, restoreWebSocket } from '../helpers/connection';
 import { switchToBuffer, waitForBuffer } from '../helpers/buffers';
 import { waitForChatSettled, waitForRow } from '../helpers/waits';
 import { expectInputFocused } from '../helpers/input';
@@ -209,6 +209,10 @@ test.describe('Connection banner', () => {
         await setSettings(page, { autoconnect: true });
         await waitForChatSettled(page);
 
+        // Hold the relay down: the first retry is immediate, so without this it
+        // would reconnect before the wait below could be observed.
+        await failWebSocketAttempts(page);
+
         await page.evaluate(() => {
             const socket = (window as any).__getWs?.();
             if (socket) socket.close(3000, 'test drop');
@@ -223,6 +227,7 @@ test.describe('Connection banner', () => {
 
         // Take over the scheduled attempt rather than leaving a 30 s timer armed
         // for the next serial spec to trip over.
+        await restoreWebSocket(page);
         await page.getByTestId('connection-banner-retry').click();
         await expect(page.getByTestId('chat-view')).toBeVisible({ timeout: 45000 });
         await waitForTransport(page, 'legacy');

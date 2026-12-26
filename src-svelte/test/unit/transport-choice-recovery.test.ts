@@ -344,7 +344,8 @@ describe('a replaced transport cannot act any more', () => {
         const socket = lastSocket();
         connectionState.update((current) => ({ ...current, status: 'connected', wasEverConnected: true }));
         socket.endWith(1006);
-        await vi.advanceTimersByTimeAsync(0);
+        // The first retry is immediate, so the armed ladder must be read
+        // synchronously, before the timer queue is flushed.
         expect(pendingRetryState().active, 'the dropped session armed its ladder').toBe(true);
 
         updateSettings({ protocol: 'api' });

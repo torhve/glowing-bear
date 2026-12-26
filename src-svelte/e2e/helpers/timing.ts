@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
 /**
- * The shipped retry waits are long on purpose: 30s for the first ladder step, 10s for
+ * The shipped retry waits are long on purpose: an immediate first retry, then 30s for the
+ * next ladder step, 10s for
  * the handshake deadline, 3s for the probe that classifies a relay, 10s for the wait
  * left before a tab regaining focus may cut in front of a scheduled retry.
  *

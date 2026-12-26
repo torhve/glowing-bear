@@ -3,6 +3,43 @@ import { expect } from '@playwright/test';
 import { fillInput } from './input';
 import { installFocusLog } from './focuslog';
 
+/**
+ * Make every new WebSocket close as soon as it opens, so a retry attempt fails
+ * fast instead of reconnecting. The first retry is immediate, so a spec that
+ * needs to observe the wait that follows must hold the relay down this way.
+ */
+export async function failWebSocketAttempts(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        if (!(window as any).__gbOriginalWebSocket) {
+            (window as any).__gbOriginalWebSocket = window.WebSocket;
+        }
+        const OriginalWebSocket = (window as any).__gbOriginalWebSocket;
+        const wrapper: any = function (this: WebSocket, url: string | URL, protocols?: string | string[]) {
+            const ws = new OriginalWebSocket(url, protocols);
+            ws.addEventListener('open', () => {
+                ws.close(3000, 'intercepted');
+            });
+            return ws;
+        };
+        wrapper.prototype = OriginalWebSocket.prototype;
+        // getWs() compares readyState against the constructor's static constants;
+        // without them the app cannot see its own live socket.
+        wrapper.CONNECTING = OriginalWebSocket.CONNECTING;
+        wrapper.OPEN = OriginalWebSocket.OPEN;
+        wrapper.CLOSING = OriginalWebSocket.CLOSING;
+        wrapper.CLOSED = OriginalWebSocket.CLOSED;
+        window.WebSocket = wrapper;
+    });
+}
+
+/** Restore the real WebSocket after failWebSocketAttempts. */
+export async function restoreWebSocket(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const original = (window as any).__gbOriginalWebSocket;
+        if (original) window.WebSocket = original;
+    });
+}
+
 export async function clearSettings(page: Page, preserveLastBuffer = false) {
     await page.evaluate((preserve) => {
         localStorage.removeItem('gb-settings');

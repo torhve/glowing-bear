@@ -23,7 +23,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { setupEffectOrphanFilter } from '../helpers/pageerror';
-import { connectLegacyToWeechat, setSettings, clearSettingsBeforeLoad } from '../helpers/connection';
+import { connectLegacyToWeechat, setSettings, clearSettingsBeforeLoad, failWebSocketAttempts } from '../helpers/connection';
 import { waitForBuffer, switchToBuffer } from '../helpers/buffers';
 import { waitForChatSettled } from '../helpers/waits';
 import { waitForAppReady } from '../helpers/connection';
@@ -34,6 +34,10 @@ test.describe.configure({ mode: 'serial' });
 /** Read the armed retry, then dispatch the event, in one browser turn so the two
  *  timestamps come from the page's clock and not from a Node clock beside it. */
 async function dropAndDispatch(page: import('@playwright/test').Page) {
+    // Hold the relay down: the first retry is immediate, so without this the
+    // session would come back before a wait could be armed and taken over.
+    await failWebSocketAttempts(page);
+
     await page.evaluate(() => {
         const socket = (window as any).__getWs?.();
         if (socket) socket.close(3000, 'test drop');
@@ -42,13 +46,23 @@ async function dropAndDispatch(page: import('@playwright/test').Page) {
     const countdown = page.getByTestId('connection-banner-countdown');
     await expect(countdown, 'the outage is reported as a wait, not as a dead end').toBeVisible({ timeout: 10000 });
 
+    // The first retry is immediate, so poll for the armed wait rather than
+    // racing the timer that fires it.
+    let armedUntil = 0;
+    await expect.poll(async () => {
+        armedUntil = (await page.evaluate(() => (window as any).__connectionState?.nextReconnectAt ?? 0)) as number;
+        return armedUntil;
+    }, { timeout: 10000 }).toBeGreaterThan(0);
+
     // `__connectionState` is the store's current value, not the store itself
     // (+page.svelte reassigns it to `$connectionState`), so this reads a snapshot.
-    return page.evaluate(() => {
-        const armedUntil = (window as any).__connectionState?.nextReconnectAt ?? 0;
+    // Restore the real WebSocket first, or the takeover's attempt fails too.
+    return page.evaluate((until: number) => {
+        const original = (window as any).__gbOriginalWebSocket;
+        if (original) window.WebSocket = original;
         document.dispatchEvent(new Event('visibilitychange'));
-        return { armedUntil, dispatchedAt: Date.now() };
-    });
+        return { armedUntil: until, dispatchedAt: Date.now() };
+    }, armedUntil);
 }
 
 /**

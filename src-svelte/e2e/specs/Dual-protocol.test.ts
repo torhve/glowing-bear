@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { connectToWeechat, connectLegacyToWeechat, waitForAppReady, waitForTransport, setSettings, disconnect, clearSettingsBeforeLoad } from '../helpers/connection';
+import { connectToWeechat, connectLegacyToWeechat, waitForAppReady, waitForTransport, setSettings, disconnect, clearSettingsBeforeLoad, failWebSocketAttempts, restoreWebSocket } from '../helpers/connection';
 
 import { waitForBuffer, switchToBuffer } from '../helpers/buffers';
 import { fillInput } from '../helpers/input';
@@ -210,7 +210,7 @@ test.describe('Dual-protocol transport selection', () => {
     });
 
     test('legacy transport survives a dropped socket and reconnects on legacy', async ({ browser }) => {
-        test.setTimeout(120_000); // 3s probe + 30s backoff + reconnect + wire check
+        test.setTimeout(120_000); // 3s probe + immediate retry + reconnect + wire check
         const page = await freshPage(browser);
         await connectToWeechat(page, '9001'); // auto → legacy
         // Set autoconnect after the form submitted its own settings — the
@@ -222,8 +222,8 @@ test.describe('Dual-protocol transport selection', () => {
 
         // Simulate a dropped wire: close the live legacy socket with a
         // non-normal code so the auto-reconnect path engages. The first
-        // backoff step is 30s (initialReconnectDelay), so the wait windows
-        // below must exceed it.
+        // The first retry is immediate, so the wait windows below must exceed
+        // the handshake, not a backoff step.
         await page.evaluate(() => {
             const ws = (window as any).__getWs?.();
             if (ws) ws.close(3000, 'test drop');
@@ -239,7 +239,7 @@ test.describe('Dual-protocol transport selection', () => {
     });
 
     test('api transport survives a dropped socket and reconnects on api', async ({ browser }) => {
-        test.setTimeout(120_000); // 30s API backoff + reconnect + wire check
+        test.setTimeout(120_000); // immediate API retry + reconnect + wire check
         const page = await freshPage(browser);
         await connectToWeechat(page, '9010'); // auto → api
         await setSettings(page, { autoconnect: true });
@@ -249,8 +249,8 @@ test.describe('Dual-protocol transport selection', () => {
 
         // The API analogue of the legacy drop above: close the live API socket
         // with a non-normal code so the auto-reconnect path engages. API backoff
-        // starts at 30s (apiConnection.ts backoff.baseMs), so the windows below
-        // must exceed it.
+        // The first retry is immediate, so the windows below must exceed the
+        // handshake, not a backoff step.
         await page.evaluate(() => {
             const socket = (window as any).__getSession?.()?.getSocket?.();
             if (socket) socket.close(3000, 'test drop');
@@ -305,7 +305,7 @@ test.describe('Dual-protocol transport selection', () => {
         // "Exactly one transport is active per connection" is a stated rule, and
         // connect() was the hole in it: it never touched the transport it was not
         // selecting. Measured before the fix — legacy session on 9001, socket
-        // dropped (arming a 30 s retry), Edit connection, connect to a different
+        // dropped (arming an immediate retry), Edit connection, connect to a different
         // address over the API transport, clean session — and 34 s later BOTH
         // __getWs() and __getSession() were live. The legacy timer had fired and
         // opened a socket to the old relay beside the new session. Nothing on
@@ -316,6 +316,10 @@ test.describe('Dual-protocol transport selection', () => {
         // After connecting: the Connect button writes autoconnect itself.
         await setSettings(page, { autoconnect: true });
 
+        // Hold the relay down: the first retry is immediate, so without this it
+        // would reconnect before a retry could be armed and switched away from.
+        await failWebSocketAttempts(page);
+
         await page.evaluate(() => {
             const socket = (window as any).__getWs?.();
             if (socket) socket.close(3000, 'test drop');
@@ -323,10 +327,17 @@ test.describe('Dual-protocol transport selection', () => {
         await expect(page.getByTestId('connection-banner')).toBeVisible({ timeout: 10000 });
         // Capture the deadline the armed attempt is holding, before the switch
         // clears it. The test then waits for THAT moment to pass rather than for
-        // an arbitrary duration: the stale attempt must have had its chance.
-        const armedUntil = await page.evaluate(() => (window as any).__connectionState.nextReconnectAt);
+        // an arbitrary duration: the stale attempt must have had its chance. The
+        // first retry is immediate, so the armed wait is the second ladder step;
+        // poll for it rather than racing the timer that fires it.
+        let armedUntil: number | undefined;
+        await expect.poll(async () => {
+            armedUntil = await page.evaluate(() => (window as any).__connectionState.nextReconnectAt);
+            return armedUntil;
+        }, { timeout: 10000 }).toBeTruthy();
         expect(armedUntil, 'the legacy retry should be scheduled before the switch').toBeTruthy();
 
+        await restoreWebSocket(page);
         await page.getByTestId('connection-banner-edit').click();
         await setSettings(page, { protocol: 'api' });
         await fillInput(page, 'host-input', '127.0.0.1');

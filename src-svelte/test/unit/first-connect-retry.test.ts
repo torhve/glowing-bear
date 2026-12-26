@@ -112,14 +112,20 @@ afterEach(() => {
 
 describe('a first connect that never reached the relay', () => {
     it('is retried when auto-reconnect is on, exactly like a lost session', async () => {
-        const attempt = await failFirstConnect(1006);
+        const attempt = track(facadeConnect(PROFILE));
+        lastSocket().endWith(1006);
 
+        // The first retry fires immediately, so the pending state must be read
+        // synchronously, before the timer queue is flushed.
         const pending = pendingRetryState();
         expect(pending.active, 'the user asked for auto-reconnect; a down relay is what it is for').toBe(true);
         expect(legacy.transportAdapter.pendingRetry(), 'the adapter answers from the shared schedule, not a schedule of its own').toEqual(pending);
         expect(get(connectionState).status).toBe('reconnecting');
         expect(get(connectionState).reconnectAttempts).toBe(1);
         expect(get(connectionState).errors.serverUnreachable, '1006 is named as an unreachable relay').toBe(true);
+
+        await vi.advanceTimersByTimeAsync(0);
+        expect(FakeSocket.instances, 'the immediate retry opened a socket').toHaveLength(2);
         expect(attempt.outcome(), 'the attempt must still be settled for the caller').toBe('rejected');
     });
 
@@ -169,15 +175,19 @@ describe('a first connect that never reached the relay', () => {
         }
     });
 
-    it('retries on the backoff ladder, not immediately', async () => {
-        failFirstConnect(1006);
+    it('retries immediately, then walks the backoff ladder', async () => {
+        await failFirstConnect(1006);
 
-        // The first retry is the first rung of the ladder, the same one a lost
-        // session walks. A down relay should not be hammered.
+        // The first retry fires at once, the same one a lost session walks.
+        expect(FakeSocket.instances, 'the immediate retry opened a socket').toHaveLength(2);
+
+        // The second retry is the first rung of the ladder, so a down relay is
+        // not hammered after the immediate attempt.
+        lastSocket().endWith(1006);
         await vi.advanceTimersByTimeAsync(29_000);
-        expect(FakeSocket.instances, 'the ladder has not reached its first rung yet').toHaveLength(1);
+        expect(FakeSocket.instances, 'the ladder has not reached its 30s rung yet').toHaveLength(2);
 
         await vi.advanceTimersByTimeAsync(2_000);
-        expect(FakeSocket.instances, 'the scheduled attempt actually opened a socket').toHaveLength(2);
+        expect(FakeSocket.instances, 'the scheduled attempt actually opened a socket').toHaveLength(3);
     });
 });

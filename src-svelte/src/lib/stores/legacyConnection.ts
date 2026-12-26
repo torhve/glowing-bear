@@ -788,9 +788,9 @@ export function isAttemptInProgress(): boolean {
     return connecting;
 }
 
-// Initial delay before first reconnect attempt (ms)
 // Schedule the next reconnect attempt with countdown toast.
-// Uses exponential backoff starting at 30s, capped at 5 min. Retries indefinitely.
+// The first retry fires immediately; later retries use exponential backoff
+// starting at 30s, capped at 5 min. Retries indefinitely.
 function scheduleReconnect() {
     if (!connectionData) return;
 
