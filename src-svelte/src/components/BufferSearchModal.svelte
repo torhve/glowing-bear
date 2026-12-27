@@ -273,8 +273,8 @@
           : group.buffers.find(b => topicMatchesQuery(b, searchNeedle)))}
         <!-- Each row can print one chip at its right edge. Highlights and private messages are
              counted alone and in red, as in the buffer list. Without any, the chip counts the
-             unread lines in a neutral color. It is drawn over the row, so it costs the topic
-             line room as well. -->
+             unread lines in a neutral color. It has a place of its own, so a long name ends
+             before it, and the topic line gives it room as well. -->
         {const alerts = $derived(group.buffers.reduce((sum, b) => sum + b.notification, 0))}
         {const notice = $derived(alerts > 0 ? alerts : group.buffers.reduce((sum, b) => sum + b.unread, 0))}
         {const badgeDigits = $derived(notice > 0 ? String(notice).length : 0)}
@@ -315,11 +315,11 @@
           </div>
 
           {#if alerts > 0}
-            <span class="buffer-search-badge notification-badge absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-xs font-bold rounded bg-danger/60 text-white">
+            <span class="buffer-search-badge notification-badge flex-shrink-0 ms-2 px-1.5 py-0.5 text-xs font-bold rounded bg-danger/60 text-white">
               {notice}
             </span>
           {:else if notice > 0}
-            <span class="buffer-search-badge unread-badge absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-xs font-bold rounded {isActive ? 'bg-white/20 text-white' : 'bg-text-secondary/20 text-text'}">
+            <span class="buffer-search-badge unread-badge flex-shrink-0 ms-2 px-1.5 py-0.5 text-xs font-bold rounded {isActive ? 'bg-white/20 text-white' : 'bg-text-secondary/20 text-text'}">
               {notice}
             </span>
           {/if}

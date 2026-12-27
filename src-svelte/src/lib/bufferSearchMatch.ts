@@ -146,7 +146,7 @@ const ROW_PADDING_PX = 24;          // .buffer-search-item px-3
 const ROW_GAP_PX = 8;               // .gap-2 between the number badge and the text column
 const NUMBER_BADGE_PADDING_PX = 12; // .px-1.5 on .buffer-search-number
 const UNREAD_BADGE_PADDING_PX = 12; // .px-1.5 on .buffer-search-badge
-const UNREAD_BADGE_GAP_PX = 8;      // room kept between the chip and the topic text
+const UNREAD_BADGE_GAP_PX = 8;      // .ms-2 between the text column and the chip
 
 /** One character of slack, for rounding and for the row's own last-resort ellipsis. */
 const CAPACITY_SAFETY_CHARS = 1;
@@ -164,7 +164,7 @@ export interface RowMetrics {
  * How many characters this row's topic line holds.
  *
  * `badgeDigits` is how many digits the row's unread chip prints, or zero when it prints no
- * chip. The chip is drawn over the row's right edge, so it takes room the topic line would
+ * chip. The chip stands at the row's right edge, so it takes room the topic line would
  * otherwise have. Zero capacity when the dialog has not measured itself yet, which leaves
  * the topic line off.
  */

@@ -6,6 +6,7 @@ import { switchToBuffer, waitForBuffer } from '../helpers/buffers';
 import { irc } from '../helpers/irc-control';
 import { waitForNoUnread, waitForUnreadAtLeast } from '../helpers/waits';
 import { clearServerHotlist, relayInputOnBuffer } from '../helpers/relay-admin';
+import { closeSpecChatChannel, openSpecChatChannel } from '../helpers/spec-chat-channel';
 
 // Issue #14: the search dialog ranked every result by WeeChat buffer number, so a
 // channel shouting at you could sit below a quiet one, while the hotlist strip
@@ -133,5 +134,27 @@ test('search order: the chosen order survives a closed dialog and a reload', asy
     // And the user can put it back.
     await page.getByTestId('buffer-search-sort-number').click();
     await expectRankedAbove(READ_CHANNEL, HOT_CHANNEL);
+    await closeSearch();
+});
+
+test('search rows: a long name ends before the count', async () => {
+    const channel = await openSpecChatChannel(page, 'long'.repeat(20));
+    await irc.sendMessage(channel, `E2E-SORT-LONG-${Date.now()}`);
+    await waitForUnreadAtLeast(page, channel, 1);
+
+    await openSearch();
+    const row = page.locator('.buffer-search-item').filter({ hasText: channel });
+    const name = await row.locator('.buffer-search-shortname').boundingBox();
+    const count = await row.locator('.buffer-search-badge').boundingBox();
+    expect(name!.x + name!.width).toBeLessThanOrEqual(count!.x);
+    await closeSearch();
+    closeSpecChatChannel(channel);
+});
+
+test('the search window dims the chat behind it', async () => {
+    await openSearch();
+    const backdrop = await page.getByTestId('buffer-search-modal')
+        .evaluate((el) => getComputedStyle(el, '::backdrop').opacity);
+    expect(backdrop).toBe('1');
     await closeSearch();
 });
