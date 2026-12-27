@@ -6,11 +6,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, tick, unmount } from 'svelte';
 import TauriTitlebar from '#components/TauriTitlebar.svelte';
 
-const app = vi.hoisted(() => ({ fullscreen: false, resized: [] as (() => Promise<void>)[] }));
+const app = vi.hoisted(() => ({
+    fullscreen: false,
+    lateAnswer: null as Promise<boolean> | null,
+    resized: [] as (() => Promise<void>)[],
+}));
 
 vi.mock('@tauri-apps/api/window', () => ({
     getCurrentWindow: () => ({
-        isFullscreen: async () => app.fullscreen,
+        isFullscreen: () => {
+            const answer = app.lateAnswer ?? Promise.resolve(app.fullscreen);
+            app.lateAnswer = null;
+            return answer;
+        },
         onResized: async (handler: () => Promise<void>) => {
             app.resized.push(handler);
             return () => { app.resized = app.resized.filter((other) => other !== handler); };
@@ -41,6 +49,7 @@ async function setFullscreen(on: boolean): Promise<void> {
 afterEach(async () => {
     for (const component of components.splice(0)) await unmount(component);
     app.fullscreen = false;
+    app.lateAnswer = null;
     app.resized = [];
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -63,6 +72,19 @@ describe('the place for the macOS window buttons', () => {
         app.fullscreen = true;
         const root = render('inline', MAC);
         await vi.waitFor(() => expect(root.querySelector('.window-buttons-place')).toBeNull());
+    });
+
+    it('comes back when full screen ends before the first answer', async () => {
+        let answer = (_fullscreen: boolean): void => {};
+        app.lateAnswer = new Promise((resolve) => { answer = resolve; });
+        const root = render('inline', MAC);
+        await vi.waitFor(() => expect(app.lateAnswer).toBeNull());
+
+        await setFullscreen(false);
+        answer(true);
+        await new Promise((resolve) => setTimeout(resolve));
+        await tick();
+        expect(root.querySelector('.window-buttons-place')).not.toBeNull();
     });
 
     it('stops listening when the bar goes away', async () => {

@@ -106,9 +106,17 @@ async function watchFullscreen(onChange: (fullscreen: boolean) => void): Promise
     if (!tauriWindow) return () => {};
     try {
         const win = tauriWindow.getCurrentWindow();
-        const read = async () => onChange(await win.isFullscreen());
+        // An older answer can come after a newer one, so only the last one counts.
+        let last = 0;
+        const read = async () => {
+            const asked = ++last;
+            const fullscreen = await win.isFullscreen();
+            if (asked === last) onChange(fullscreen);
+        };
+        // Listening comes first, so a change during the first read is not missed.
+        const stop = await win.onResized(read);
         await read();
-        return await win.onResized(read);
+        return stop;
     } catch (e) {
         console.warn('Failed to watch full screen:', e);
         return () => {};
