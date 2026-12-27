@@ -973,13 +973,14 @@ function sendAsync(message: string): Promise<ProtocolMessage> {
 
         // Timeout after 10 seconds — if WS already closed, reject immediately so the promise settles
         setTimeout(() => {
+            // Every connection counts from 1 again, so a newer request may have this id by now
+            if (callbacks[cbId]?.reject !== reject) return;
             if (!ws || ws.readyState !== WebSocket.OPEN) {
                 delete callbacks[cbId];  // Clean up dangling callback
                 reject(new Error('Connection closed before response received'));
                 return;
             }
-            // Every connection counts from 1 again, so a newer request may have this id by now
-            if (callbacks[cbId]?.reject === reject) {
+            if (callbacks[cbId]) {
                 delete callbacks[cbId];
                 console.error('[connect] timeout id=' + cbId);
                 reject(new Error('Request timeout'));
@@ -1210,9 +1211,10 @@ async function fetchLegacyPage(
         const formattedMsg = protocolInstance.setId(cbId, msg);
         sendWs(formattedMsg, 'fetch#' + cbId);
 
-        // Timeout after 30 seconds
+        // Timeout after 30 seconds. A reconnect restarts the ids from 1, so only
+        // this request's own timer may act on this id.
         setTimeout(() => {
-            if (callbacks[cbId]) {
+            if (callbacks[cbId]?.reject === reject) {
                 delete callbacks[cbId];
                 reject(new Error('fetchMoreLines timeout'));
             }
