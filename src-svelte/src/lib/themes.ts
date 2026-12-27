@@ -55,3 +55,16 @@ export const themeLabels: Record<Theme, string> = {
 export function isTheme(value: unknown): value is Theme {
     return typeof value === 'string' && (themes as readonly string[]).includes(value);
 }
+
+/** Which of a profile's two palettes is being configured or applied. */
+export type ThemeSlot = 'dark' | 'light';
+
+/** `system` follows the OS, the other two keep one slot whatever the OS says. */
+export type ThemeMode = 'system' | ThemeSlot;
+
+const LIGHT_THEMES: readonly Theme[] = ['light', 'base16-light', 'base16-solarized-light'];
+
+/** Whether the palette is made for a light or a dark screen. */
+export function themeKind(theme: Theme): ThemeSlot {
+    return LIGHT_THEMES.includes(theme) ? 'light' : 'dark';
+}

@@ -24,6 +24,7 @@ export const TEST_SETTINGS: Settings = {
     savepassword: false,
     autoconnect: false,
     useTotp: false,
+    themeMode: 'system',
     themeDark: 'dark',
     themeLight: 'light',
     fontfamily: '',

@@ -39,6 +39,7 @@ const UI_ONLY_SPECS = [
     'ReconnectLoopGuard',
     'SettingsModal-customCSS',
     'SettingsModal-fonts',
+    'SettingsModal-phone',
     'SettingsModal-themes',
     'Toast',
     'TopBar-bufferListToggle',

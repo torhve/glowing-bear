@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { get } from 'svelte/store';
-import { themes, themeLabels, isTheme } from '#lib/themes.ts';
+import { themeKind, themes, themeLabels, isTheme } from '#lib/themes.ts';
 import {
     applyConfiguredTheme,
     applyTheme,
@@ -28,7 +29,7 @@ beforeEach(() => {
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.style.removeProperty('--gb-bg');
     setSystemDark(false);
-    updateSettings({ themeDark: 'dark', themeLight: 'light' });
+    updateSettings({ themeMode: 'system', themeDark: 'dark', themeLight: 'light' });
 });
 
 afterEach(() => {
@@ -146,6 +147,45 @@ describe('applyConfiguredTheme', () => {
     });
 });
 
+describe('the light and dark modes', () => {
+    it.each([
+        ['light', 'base16-solarized-light'],
+        ['dark', 'catppuccin-mocha'],
+    ] as const)('%s keeps its palette whatever the system prefers', (themeMode, palette) => {
+        updateSettings({ themeMode, themeDark: 'catppuccin-mocha', themeLight: 'base16-solarized-light' });
+
+        for (const systemDark of [true, false]) {
+            setSystemDark(systemDark);
+            expect(applyConfiguredTheme()).toBe(palette);
+        }
+    });
+
+    it('stay on a system flip', () => {
+        updateSettings({ themeMode: 'dark' });
+        applyConfiguredTheme();
+        const stop = startThemeFollow();
+        try {
+            setSystemDark(true);
+            setSystemDark(false);
+            expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+        } finally {
+            stop();
+        }
+    });
+});
+
+describe('themeKind', () => {
+    // app.css has the same two groups. Each sets the color scheme and the colors of the
+    // messages for its themes.
+    it.each(['light', 'dark'] as const)('knows the same %s palettes as app.css', (kind) => {
+        const css = readFileSync('src-svelte/src/app.css', 'utf8');
+        const selector = css.match(new RegExp(`([^{}]+)\\{[^{}]*color-scheme: ${kind};`))?.[1] ?? '';
+        const styled = [...selector.matchAll(/data-theme="([^"]+)"/g)].map((match) => match[1]);
+
+        expect(themes.filter((theme) => themeKind(theme) === kind).sort()).toEqual(styled.sort());
+    });
+});
+
 describe('startThemeFollow', () => {
     it('re-applies the matching slot on a system flip with no settings change', () => {
         updateSettings({ themeDark: 'black', themeLight: 'light' });
@@ -176,18 +216,19 @@ describe('startThemeFollow', () => {
 });
 
 describe('themeSlotsKey', () => {
-    it('notifies only when a palette slot changes', () => {
+    it('notifies only when the mode or a palette slot changes', () => {
         const seen: string[] = [];
         const unsub = themeSlotsKey.subscribe((value) => seen.push(value));
         try {
-            expect(seen).toEqual(['dark|light']);
+            expect(seen).toEqual(['system|dark|light']);
 
             // An unrelated setting must not look like an appearance change.
             updateSettings({ fontfamily: 'monospace' });
             expect(seen.length).toBe(1);
 
             updateSettings({ themeLight: 'cendre' });
-            expect(seen).toEqual(['dark|light', 'dark|cendre']);
+            updateSettings({ themeMode: 'dark' });
+            expect(seen).toEqual(['system|dark|light', 'system|dark|cendre', 'dark|dark|cendre']);
         } finally {
             unsub();
         }

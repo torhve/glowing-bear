@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { settings } from '#lib/stores/settings.ts';
 
@@ -17,6 +17,10 @@ async function loadSettingsModule() {
 
 beforeEach(() => {
     localStorage.clear();
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
 });
 
 describe('theme slots (issue #13)', () => {
@@ -52,6 +56,48 @@ describe('theme slots (issue #13)', () => {
         expect(get(store).themeLight).toBe('blue-modern');
         // The key is a one-way move: it is read, then removed.
         expect(localStorage.getItem('gb_theme')).toBeNull();
+    });
+
+    it('still knows the palette of the old key at the next start', async () => {
+        localStorage.setItem('gb-settings', JSON.stringify({ fontsize: '16px' }));
+        localStorage.setItem('gb_theme', 'blue-modern');
+        await loadSettingsModule();
+        const store = await loadSettingsModule();
+        expect(get(store)).toMatchObject({ themeDark: 'blue-modern', themeLight: 'blue-modern', fontsize: '16px' });
+    });
+
+    it('keeps the old key and the settings that cannot be read', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        localStorage.setItem('gb-settings', '{"hostField":');
+        localStorage.setItem('gb_theme', 'blue-modern');
+        const store = await loadSettingsModule();
+        expect(get(store).themeDark).toBe('dark');
+        expect(localStorage.getItem('gb-settings')).toBe('{"hostField":');
+        expect(localStorage.getItem('gb_theme')).toBe('blue-modern');
+    });
+
+    it('starts with the palette of the old key when the storage is full, and tries again next time', async () => {
+        localStorage.setItem('gb_theme', 'blue-modern');
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+        });
+        expect(get(await loadSettingsModule()).themeDark).toBe('blue-modern');
+        expect(localStorage.getItem('gb_theme')).toBe('blue-modern');
+
+        full.mockRestore();
+        expect(get(await loadSettingsModule()).themeDark).toBe('blue-modern');
+        expect(localStorage.getItem('gb_theme')).toBeNull();
+        expect(get(await loadSettingsModule()).themeDark).toBe('blue-modern');
+    });
+
+    it('does not take a list for the settings', async () => {
+        localStorage.setItem('gb-settings', '["dark"]');
+        localStorage.setItem('gb_theme', 'blue-modern');
+        const store = await loadSettingsModule();
+        expect(get(store)).not.toHaveProperty('0');
+        expect(localStorage.getItem('gb-settings')).toBe('["dark"]');
+        expect(localStorage.getItem('gb_theme')).toBe('blue-modern');
     });
 
     it('lets already-stored slots beat a stray gb_theme key', async () => {
@@ -97,6 +143,58 @@ describe('theme slots (issue #13)', () => {
         const store = await loadSettingsModule();
         expect(get(store).useFavico).toBe(true);
         expect(get(store).protocol).toBe('auto');
+    });
+});
+
+describe('the mode of a profile that never stored one', () => {
+    const modeOf = async (saved: Record<string, unknown>) => {
+        localStorage.setItem('gb-settings', JSON.stringify(saved));
+        return get(await loadSettingsModule()).themeMode;
+    };
+
+    it('is system for a fresh profile', async () => {
+        expect(get(await loadSettingsModule()).themeMode).toBe('system');
+    });
+
+    // One palette in both slots was the way to keep one look, so it has to stay on
+    // screen. Two different ones followed the system, also when both were dark.
+    it.each([
+        ['dark', { themeDark: 'cendre', themeLight: 'cendre' }],
+        ['light', { themeDark: 'base16-light', themeLight: 'base16-light' }],
+        ['dark', { theme: 'catppuccin-frappe' }],
+        ['light', { theme: 'light' }],
+        ['system', { themeDark: 'black', themeLight: 'light' }],
+        ['system', { themeDark: 'black', themeLight: 'cendre' }],
+        ['system', { fontsize: '16px' }],
+    ])('is %s for %o', async (mode, saved) => {
+        expect(await modeOf(saved)).toBe(mode);
+    });
+
+    it('is the kind of the old standalone palette', async () => {
+        localStorage.setItem('gb_theme', 'blue-modern');
+        expect(get(await loadSettingsModule()).themeMode).toBe('dark');
+    });
+
+    it('stays as stored, and an unknown one is worked out again', async () => {
+        const slots = { themeDark: 'cendre', themeLight: 'cendre' };
+        expect(await modeOf({ ...slots, themeMode: 'system' })).toBe('system');
+        expect(await modeOf({ ...slots, themeMode: 'dark' })).toBe('dark');
+        expect(await modeOf({ ...slots, themeMode: 'sepia' })).toBe('dark');
+    });
+
+    // Settings offer only palettes of the kind that the mode names. An older version
+    // knows nothing about the mode and lets any palette into either slot.
+    it.each([
+        ['light', { themeMode: 'dark', themeDark: 'base16-light', themeLight: 'base16-light' }],
+        ['dark', { themeMode: 'light', themeDark: 'cendre', themeLight: 'cendre' }],
+        ['system', { themeMode: 'light', themeDark: 'black', themeLight: 'cendre' }],
+        ['system', { themeMode: 'dark', themeDark: 'base16-light', themeLight: 'light' }],
+    ])('is %s when the theme of the stored mode is of the other kind, %o', async (mode, saved) => {
+        expect(await modeOf(saved)).toBe(mode);
+    });
+
+    it('does not mind the palette of the mode that is not on', async () => {
+        expect(await modeOf({ themeMode: 'light', themeDark: 'base16-light', themeLight: 'light' })).toBe('light');
     });
 });
 

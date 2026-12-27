@@ -540,6 +540,9 @@
 .a-reset { font-weight: normal; font-style: normal; text-decoration: none; filter: none; opacity: 1; }
 /* WeeChat protocol color rules — base 16 palette for dark themes */
 [data-theme="dark"], [data-theme="black"], [data-theme="dark-spacious"], [data-theme="blue"], [data-theme="blue-modern"], [data-theme="base16-default"], [data-theme="base16-mocha"], [data-theme="base16-ocean-dark"], [data-theme="base16-solarized-dark"], [data-theme="catppuccin-mocha"], [data-theme="catppuccin-macchiato"], [data-theme="catppuccin-frappe"], [data-theme="cendre"] {
+  /* What the browser draws itself, such as a checkbox or the list of a select */
+  color-scheme: dark;
+
   .cef-0 { color: #000000; }
   .cef-1 { color: #7f0000; }
   .cef-2 { color: #00cd00; }
@@ -576,6 +579,8 @@
 
 /* WeeChat protocol color rules — base 16 palette for light themes */
 [data-theme="light"], [data-theme="base16-light"], [data-theme="base16-solarized-light"] {
+  color-scheme: light;
+
   /* The nick of a mention. The yellow of the dark themes cannot be read here. */
   --gb-highlight-text: #9a4a00;
 
@@ -2040,6 +2045,63 @@
     }
   }
 
+  /* A select draws its own arrow, so the one of the browser goes away. */
+  .form-select {
+    appearance: none;
+  }
+
+  /* With a mouse the page draws the opened list too, where the browser can do it. The
+     browser knows only a light and a dark one, not the colors of the theme. On a touch
+     screen its picker is made for a finger, so it stays. */
+  @media (pointer: fine) {
+    @supports (appearance: base-select) {
+      .form-select,
+      .form-select::picker(select) {
+        appearance: base-select;
+      }
+
+      .form-select::picker-icon {
+        display: none;
+      }
+
+      /* One line, like a plain select. A name that does not fit ends before the arrow. */
+      .form-select {
+        white-space: nowrap;
+        overflow: clip;
+        overflow-clip-margin: content-box;
+      }
+
+      .form-select::picker(select) {
+        margin-block: 4px;
+        padding: 4px;
+        border: 1px solid var(--gb-border);
+        border-radius: 8px;
+        background-color: var(--gb-input-bg);
+        color: var(--gb-text);
+        box-shadow: 0 12px 28px rgb(0 0 0 / 0.35);
+      }
+
+      .form-select option {
+        padding: 6px 8px;
+        border-radius: 4px;
+      }
+
+      .form-select option:hover,
+      .form-select option:focus-visible {
+        background-color: color-mix(in srgb, var(--gb-accent) 12%, var(--gb-input-bg));
+      }
+
+      .form-select option:focus-visible {
+        outline: 2px solid var(--gb-accent);
+        outline-offset: -2px;
+      }
+
+      .form-select option::checkmark {
+        color: var(--gb-accent);
+      }
+    }
+  }
+
   /* Bufferline — compact TUI-style single-row layout (styles in BufferLineRow.svelte) */
 
   /* Readmarker — bright thick line with spacing */
@@ -2107,9 +2169,12 @@
     height: auto;
   }
 
+  /* A page made for a light background gets a white one under it when the frame is
+     dark. Without the scheme it shows the theme through, as it always did. */
   .embed iframe.embed {
     width: 100%;
     border: none;
+    color-scheme: normal;
   }
 
   .embed video.embed {

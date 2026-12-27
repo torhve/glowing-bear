@@ -14,6 +14,7 @@
   import ContentSearchModal from '#components/ContentSearchModal.svelte';
   import { settings, updateSettings } from '#lib/stores/settings.ts';
   import { applyConfiguredTheme, startThemeFollow, themeSlotsKey, themeStore } from '#lib/stores/theme.ts';
+  import { syncNativeTheme } from '#lib/nativeTheme.ts';
   import { get } from 'svelte/store';
   import { connected, buffers, currentBuffer, activeBufferId, activeBufferChanged, clearAllUnread, previousBufferId, wconfig, checkAndNavigatePendingNotificationBuffer, historyGateAction } from '#lib/stores/models.ts';
   import { sidebarOrder } from '#lib/stores/bufferProjections.ts';
@@ -103,6 +104,12 @@
   $effect(() => {
     void $themeSlotsKey;
     applyConfiguredTheme();
+  });
+
+  // The macOS app gives the same look to what the system draws.
+  let themeMode = $derived($settings.themeMode);
+  $effect(() => {
+    void syncNativeTheme(themeMode);
   });
 
   // A live light/dark flip in the OS re-resolves through that same writer. Owned here

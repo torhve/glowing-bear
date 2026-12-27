@@ -7,6 +7,7 @@
  * transition classes plus a size-derived padding, while a `<select>` or `<textarea>`
  * keeps symmetric padding and no size prop. Those additions live in the component
  * that needs them; the surface lives here so the three cannot drift apart.
+ * A `<select>` draws its own arrow and leaves room for it at the end.
  *
  * `FORM_FIELD_CLASS` is pinned as a token set by `settings-option-rows-contract.test.ts`:
  * because these class strings are reachable from the user-facing Custom CSS field.

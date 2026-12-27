@@ -3,8 +3,7 @@
   import type { ProtocolPreference } from '#lib/types.ts';
   import { get } from 'svelte/store';
   import { requestNotificationPermission, isNotificationSupported } from '#lib/notifications.ts';
-  import { type ThemeSlot } from '#lib/stores/theme.ts';
-  import { themes, themeLabels, isTheme } from '#lib/themes.ts';
+  import { themes, themeLabels, isTheme, themeKind, type ThemeMode } from '#lib/themes.ts';
   import { weechatVersion, relayApiVersion } from '#lib/stores/models.ts';
   import { activeTransport } from '#lib/stores/connectionStore.ts';
   import { clamp } from '#lib/num.ts';
@@ -13,11 +12,14 @@
   import BaseDialog from '#components/BaseDialog.svelte';
   import Palette from '@lucide/svelte/icons/palette';
   import Monitor from '@lucide/svelte/icons/monitor';
+  import Sun from '@lucide/svelte/icons/sun';
+  import Moon from '@lucide/svelte/icons/moon';
   import Bell from '@lucide/svelte/icons/bell';
   import Sliders from '@lucide/svelte/icons/sliders-horizontal';
   import Plug from '@lucide/svelte/icons/plug';
   import X from '@lucide/svelte/icons/x';
   import Check from '@lucide/svelte/icons/check';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import Type from '@lucide/svelte/icons/type';
   import Hash from '@lucide/svelte/icons/hash';
@@ -82,10 +84,28 @@
 
   // The slots are settings and `+page.svelte` is the only writer of the applied
   // palette, so the modal never touches `data-theme` itself: a reset, a slot edit and
-  // an OS flip all reach the document through the same code.
-  function handleThemeSlotChange(slot: ThemeSlot, value: string) {
+  // an OS flip all reach the document through the same code. The field belongs to the
+  // mode that is picked, and System has none.
+  function handleThemeChange(value: string) {
     if (!isTheme(value)) return;
-    updateSettings(slot === 'dark' ? { themeDark: value } : { themeLight: value });
+    updateSettings(get(settings).themeMode === 'dark' ? { themeDark: value } : { themeLight: value });
+  }
+
+  const themeModeOptions: { mode: ThemeMode; label: string; icon: LucideIcon }[] = [
+    { mode: 'system', label: 'System', icon: Monitor },
+    { mode: 'light', label: 'Light', icon: Sun },
+    { mode: 'dark', label: 'Dark', icon: Moon },
+  ];
+
+  // Light has to be light and Dark dark. A profile from before the modes can hold
+  // a palette of the other kind in a slot, because that was the way to keep one look.
+  function handleThemeModeChange(mode: ThemeMode) {
+    const { themeDark, themeLight } = get(settings);
+    updateSettings({
+      themeMode: mode,
+      themeDark: mode !== 'light' && themeKind(themeDark) === 'light' ? 'dark' : themeDark,
+      themeLight: mode !== 'dark' && themeKind(themeLight) === 'dark' ? 'light' : themeLight,
+    });
   }
 
   function handleNotificationPermission() {
@@ -94,6 +114,7 @@
 
   function resetSettings() {
     updateSettings({
+      themeMode: 'system',
       themeDark: 'dark',
       themeLight: 'light',
       fontsize: '14px',
@@ -164,35 +185,44 @@
       <section class="settings-section" data-settings-section="appearance">
         {@render sectionHeader('Appearance', Palette)}
         <div class="space-y-3">
-          <div>
-            <label for="theme-dark-selector" class="block text-sm text-text-secondary mb-1">Theme for dark mode</label>
-            <FormSelect
-              id="theme-dark-selector"
-              value={$settings.themeDark}
-              onchange={(e) => handleThemeSlotChange('dark', e.currentTarget.value)}
-            >
-              {#each themes as theme (theme)}
-                <option value={theme}>{themeLabels[theme]}</option>
+          <fieldset>
+            <legend class="block text-sm text-text-secondary mb-1">Color mode</legend>
+            <div class="theme-modes flex bg-input-bg border border-border rounded">
+              {#each themeModeOptions as { mode, label, icon: Icon } (mode)}
+                <label class="relative flex flex-1 items-center justify-center gap-2 px-3 py-2 rounded-[3px] text-sm text-text hover:bg-accent/10 has-checked:bg-accent/15 has-checked:font-medium has-checked:inset-ring has-checked:inset-ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent transition-colors">
+                  <!-- The input covers the whole segment, so a click anywhere in it lands on the input. -->
+                  <input
+                    type="radio"
+                    name="themeMode"
+                    value={mode}
+                    checked={$settings.themeMode === mode}
+                    onchange={() => handleThemeModeChange(mode)}
+                    class="absolute inset-0 opacity-0 cursor-pointer"
+                    data-testid="theme-mode-{mode}"
+                  />
+                  <Icon size={14} class="shrink-0" />{label}
+                </label>
               {/each}
-            </FormSelect>
-          </div>
+            </div>
+            {#if $settings.themeMode === 'system'}
+              <p class="mt-1 text-xs text-text-muted">Follows the light or dark setting of your device, with the themes chosen under Light and Dark.</p>
+            {/if}
+          </fieldset>
 
-          <div>
-            <label for="theme-light-selector" class="block text-sm text-text-secondary mb-1">Theme for light mode</label>
-            <FormSelect
-              id="theme-light-selector"
-              value={$settings.themeLight}
-              onchange={(e) => handleThemeSlotChange('light', e.currentTarget.value)}
-            >
-              {#each themes as theme (theme)}
-                <option value={theme}>{themeLabels[theme]}</option>
-              {/each}
-            </FormSelect>
-            <p class="mt-1 text-xs text-text-muted">
-              Glowing Bear follows the system's light/dark setting and uses the matching theme.
-              Pick the same theme in both to keep one look whatever the system does.
-            </p>
-          </div>
+          {#if $settings.themeMode !== 'system'}
+            <div>
+              <label for="theme-selector" class="block text-sm text-text-secondary mb-1">Theme</label>
+              <FormSelect
+                id="theme-selector"
+                value={$settings.themeMode === 'dark' ? $settings.themeDark : $settings.themeLight}
+                onchange={(e) => handleThemeChange(e.currentTarget.value)}
+              >
+                {#each themes.filter((theme) => themeKind(theme) === $settings.themeMode) as theme (theme)}
+                  <option value={theme}>{themeLabels[theme]}</option>
+                {/each}
+              </FormSelect>
+            </div>
+          {/if}
 
           <div>
             <label for="font-family" class="block text-sm text-text-secondary mb-1 flex items-center gap-1"><Type size={14} class="shrink-0" />Chat Font Family</label>
@@ -419,18 +449,22 @@
           {/if}
 
           <label class="settings-option flex items-center justify-between py-2" data-settings-option="protocol">
-            <span class="settings-option-label text-sm text-text flex items-center gap-2"><Plug size={14} class="text-text-secondary shrink-0" />Relay protocol</span>
-            <select
-              id="protocol-selector"
-              data-testid="protocol-selector"
-              class="bg-surface-raised text-text text-sm border border-border rounded px-2 py-1"
-              value={$settings.protocol}
-              onchange={(e) => updateSettings({ protocol: (e.target as HTMLSelectElement).value as ProtocolPreference })}
-            >
-              <option value="auto">Auto (API for WeeChat ≥4.10.1, legacy for older)</option>
-              <option value="api">New API relay (WeeChat ≥4.10.1 only)</option>
-              <option value="legacy">Legacy WebSocket (all versions, deprecated)</option>
-            </select>
+            <span class="settings-option-label text-sm text-text flex items-center gap-2 shrink-0"><Plug size={14} class="text-text-secondary shrink-0" />Relay protocol</span>
+            <!-- The options are long, so on a phone the select has to give way. -->
+            <span class="relative ms-3 min-w-0">
+              <select
+                id="protocol-selector"
+                data-testid="protocol-selector"
+                class="max-w-full bg-surface-raised text-text text-sm border border-border rounded px-2 py-1 form-select pe-7"
+                value={$settings.protocol}
+                onchange={(e) => updateSettings({ protocol: (e.target as HTMLSelectElement).value as ProtocolPreference })}
+              >
+                <option value="auto">Auto (API for WeeChat ≥4.10.1, legacy for older)</option>
+                <option value="api">New API relay (WeeChat ≥4.10.1 only)</option>
+                <option value="legacy">Legacy WebSocket (all versions, deprecated)</option>
+              </select>
+              <ChevronDown size={14} class="absolute end-2 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none" />
+            </span>
           </label>
         </div>
       </section>

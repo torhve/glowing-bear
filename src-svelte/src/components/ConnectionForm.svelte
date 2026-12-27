@@ -621,10 +621,6 @@
   /* Every selector lies in :where() and has no weight, so custom CSS that uses
      these class names still wins. */
 
-  /* Checkboxes and the scrollbar follow the theme. */
-  :where(.connection-page) { color-scheme: dark; }
-  :where(:global(:is([data-theme="light"], [data-theme="base16-light"], [data-theme="base16-solarized-light"])) .connection-page) { color-scheme: light; }
-
   :where(.connection-branding) {
     position: relative;
     isolation: isolate;

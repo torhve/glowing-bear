@@ -249,7 +249,7 @@ describe('the six section headers', () => {
     });
 });
 
-describe('the four wide field controls', () => {
+describe('the three wide field controls', () => {
     /**
      * The surface a wide field carries, as a token set. Attribute order is not
      * something CSS can see, and the field controls now compose that surface from
@@ -261,25 +261,25 @@ describe('the four wide field controls', () => {
         'text-text', 'text-sm', 'focus:outline-none', 'focus:border-accent',
     ].sort();
 
-    it('share one class, with the textarea the only variant', () => {
+    it('share one class, with the select and the textarea as variants', () => {
+        // The theme field exists only in the light and the dark mode.
+        updateSettings({ themeMode: 'dark' });
         const target = render();
-        const themeDark = target.querySelector('[data-testid="theme-dark-selector"]')!;
-        const themeLight = target.querySelector('[data-testid="theme-light-selector"]')!;
+        const theme = target.querySelector('[data-testid="theme-selector"]')!;
         const fontFamily = target.querySelector('[data-testid="font-family-input"]')!;
         const customCss = target.querySelector('[data-testid="custom-css-textarea"]')!;
 
-        // The three identical ones carry the same tokens, which is what makes them a
-        // deduplication candidate rather than a family lookalike.
-        expect(tokens(themeDark)).toEqual(FIELD_TOKENS);
-        expect(tokens(themeLight)).toEqual(FIELD_TOKENS);
         expect(tokens(fontFamily)).toEqual(FIELD_TOKENS);
+
+        // The select draws its own arrow and list, and keeps room for the arrow.
+        expect(tokens(theme)).toEqual([...FIELD_TOKENS, 'form-select', 'pe-9'].sort());
 
         // The shared vocabulary is what actually renders: a change to the module has
         // to show up here rather than only in how the modal looks.
         expect(FORM_FIELD_CLASS.split(' ').sort()).toEqual(FIELD_TOKENS);
         expect(FIELD_TOKENS).toEqual(expect.arrayContaining(FORM_SURFACE.split(' ')));
 
-        // The textarea is the variant: same tokens plus `font-mono`.
+        // The textarea has the same tokens plus `font-mono`.
         expect(tokens(customCss)).toEqual([...FIELD_TOKENS, 'font-mono'].sort());
     });
 

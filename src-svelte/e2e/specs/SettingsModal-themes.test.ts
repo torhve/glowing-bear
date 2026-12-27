@@ -19,18 +19,30 @@ test.beforeEach(async () => {
 });
 
 /**
- * Choose both slots the way the modal does and close it. The page then re-resolves
- * on its own: no theme is applied by this spec, only by the app.
+ * Choose both slots the way the modal does, each in its own mode, go back to the system
+ * mode and close it. The page then re-resolves on its own: no theme is applied by this
+ * spec, only by the app.
  */
 async function setSlots(dark: string, light: string) {
     await openSettings(page);
-    await page.getByTestId('theme-dark-selector').selectOption({ value: dark });
-    await page.getByTestId('theme-light-selector').selectOption({ value: light });
+    await page.getByTestId('theme-mode-dark').check();
+    await page.getByTestId('theme-selector').selectOption({ value: dark });
+    await page.getByTestId('theme-mode-light').check();
+    await page.getByTestId('theme-selector').selectOption({ value: light });
+    await page.getByTestId('theme-mode-system').check();
     await closeSettings(page);
 }
 
 const appliedTheme = () =>
     page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+
+/** The applied theme once a scheme change had the time to repaint, to prove that it did not. */
+const settledTheme = () =>
+    page.evaluate(() => new Promise<string | null>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            resolve(document.documentElement.getAttribute('data-theme'));
+        }));
+    }));
 
 test.beforeAll(async ({ browser }) => {
     page = await createConnectedPage(browser);
@@ -40,18 +52,17 @@ test.afterAll(async () => {
     await page.close();
 });
 
-// Both slots list the full palette set; picking any palette in either is legal.
-test('both theme selectors list every shipped palette', async () => {
+// Each mode lists the palettes of its kind, together they are the full set.
+test('the light and dark modes share out every shipped palette', async () => {
     // Initial load under the emulated light scheme: default slots resolve to the
     // light palette and the browser chrome follows. The suite pins colorScheme 'dark'
     // globally, so this is the light-side initial-load coverage.
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#eff1f5');
     await openSettings(page);
-    for (const testId of ['theme-dark-selector', 'theme-light-selector']) {
-        const options = page.getByTestId(testId).locator('option');
-        await expect(options).toHaveCount(16);
-        const values = await options.evaluateAll((opts) =>
+    await expect(page.getByTestId('theme-selector')).toHaveCount(0);
+    const values = () =>
+        page.getByTestId('theme-selector').locator('option').evaluateAll((opts) =>
             opts.map((o) => {
                 // evaluateAll hands over generic elements; `value` is the option element's own,
                 // and these are the theme names the assertions below read.
@@ -61,12 +72,12 @@ test('both theme selectors list every shipped palette', async () => {
                 return o.value;
             }),
         );
-        expect(values).toContain('dark');
-        expect(values).toContain('light');
-        expect(values).toContain('blue-modern');
-        expect(values).toContain('catppuccin-mocha');
-        expect(values).toContain('base16-solarized-light');
-    }
+    await page.getByTestId('theme-mode-light').check();
+    expect(await values()).toEqual(['light', 'base16-light', 'base16-solarized-light']);
+    await page.getByTestId('theme-mode-dark').check();
+    const dark = await values();
+    expect(dark).toHaveLength(13);
+    expect(dark).toEqual(expect.arrayContaining(['dark', 'blue-modern', 'catppuccin-mocha']));
 });
 
 // The emulated scheme selects its slot; the acceptance criterion for issue #13 is
@@ -106,34 +117,56 @@ test('slot choices persist across a reload', async () => {
     expect(saved.themeLight).toBe('base16-solarized-light');
 });
 
-// A profile from before issue #13 stored a single palette. Upgrading must not
-// repaint it, so that palette pins both slots.
-test('a pre-slot theme pins both slots', async () => {
-    await page.evaluate(() => {
-        localStorage.setItem('gb-settings', JSON.stringify({ theme: 'catppuccin-frappe' }));
-    });
+test('the light and dark modes stay whatever the system says', async () => {
+    await setSlots('black', 'base16-light');
+    await openSettings(page);
+
+    await page.getByTestId('theme-mode-dark').check();
+    await expect.poll(appliedTheme).toBe('black');
+    await expect(page.getByTestId('theme-selector')).toHaveValue('black');
+
+    await page.getByTestId('theme-mode-light').check();
+    await expect.poll(appliedTheme).toBe('base16-light');
+    await expect(page.getByTestId('theme-selector')).toHaveValue('base16-light');
+    await closeSettings(page);
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(await settledTheme()).toBe('base16-light');
+
     await page.reload();
     await waitForAppReady(page);
     await connectToWeechat(page);
+    expect(await settledTheme()).toBe('base16-light');
+});
 
-    await openSettings(page);
-    await expect(page.getByTestId('theme-dark-selector')).toHaveValue('catppuccin-frappe');
-    await expect(page.getByTestId('theme-light-selector')).toHaveValue('catppuccin-frappe');
-    await closeSettings(page);
+// A profile from before issue #13 stored a single palette. Upgrading must not
+// repaint it, so it opens in the mode of that palette.
+test('a pre-slot theme stays on screen in both system schemes', async () => {
+    async function expectPinned(palette: string) {
+        await page.reload();
+        await waitForAppReady(page);
+        await connectToWeechat(page);
+        for (const colorScheme of ['dark', 'light'] as const) {
+            await page.emulateMedia({ colorScheme });
+            expect(await settledTheme(), `the system is ${colorScheme}`).toBe(palette);
+        }
+        await openSettings(page);
+        await expect(page.getByTestId('theme-mode-dark')).toBeChecked();
+        await expect(page.getByTestId('theme-selector')).toHaveValue(palette);
+        await closeSettings(page);
+    }
+
+    await page.evaluate(() => {
+        localStorage.setItem('gb-settings', JSON.stringify({ theme: 'catppuccin-frappe' }));
+    });
+    await expectPinned('catppuccin-frappe');
 
     // The same holds for the old standalone key the theme store used to write.
     await page.evaluate(() => {
         localStorage.setItem('gb-settings', JSON.stringify({}));
         localStorage.setItem('gb_theme', 'blue-modern');
     });
-    await page.reload();
-    await waitForAppReady(page);
-    await connectToWeechat(page);
-
-    await openSettings(page);
-    await expect(page.getByTestId('theme-dark-selector')).toHaveValue('blue-modern');
-    await expect(page.getByTestId('theme-light-selector')).toHaveValue('blue-modern');
-    await closeSettings(page);
+    await expectPinned('blue-modern');
 
     // The key is a one-way move: it is read, then removed.
     expect(await page.evaluate(() => localStorage.getItem('gb_theme'))).toBeNull();
@@ -148,10 +181,10 @@ test('the browser chrome colour follows the active palette', async () => {
             () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null,
         );
 
-    // Light is emulated, so the oklch palette is the one on screen.
-    await setSlots('dark', 'blue-modern');
-    await expect.poll(metaColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+    await setSlots('blue-modern', 'light');
+    await expect.poll(metaColor).toBe('#eff1f5');
 
+    // The oklch palette is the one on screen now.
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(metaColor).toBe('#181818');
+    await expect.poll(metaColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
 });

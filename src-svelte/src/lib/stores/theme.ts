@@ -1,15 +1,12 @@
 import { derived, get, writable } from 'svelte/store';
-import { type Theme } from '#lib/themes.ts';
+import { type Theme, type ThemeSlot } from '#lib/themes.ts';
 import { settings } from '#lib/stores/settings.ts';
-
-/** Which of a profile's two palettes is being configured or applied. */
-export type ThemeSlot = 'dark' | 'light';
 
 /**
  * The palette actually applied to the document.
  *
- * It is not a user choice: the user's choice is the pair of slots in settings, and
- * this store holds the one of them the OS scheme selected. Components that have to
+ * It is not a user choice: the user's choice is the mode and the pair of slots in
+ * settings, and this store holds the slot they selected. Components that have to
  * repaint because the picture changed (the favicon badge) read this, because a
  * settings change to the *other* slot must not look like an appearance change that
  * repainted nothing.
@@ -24,7 +21,13 @@ export function prefersDark(): boolean {
     return window.matchMedia(DARK_SCHEME_QUERY).matches;
 }
 
-/** Pure: which slot the given OS scheme selects. */
+/** Whether the profile wants its dark slot right now. Only the system mode asks the OS. */
+function wantsDark(): boolean {
+    const { themeMode } = get(settings);
+    return themeMode === 'system' ? prefersDark() : themeMode === 'dark';
+}
+
+/** Pure: which slot the given scheme selects. */
 export function resolveTheme(slots: Record<ThemeSlot, Theme>, dark: boolean): Theme {
     return dark ? slots.dark : slots.light;
 }
@@ -47,17 +50,17 @@ export function applyTheme(theme: Theme): Theme {
 }
 
 /**
- * The two slots as one comparable value.
+ * The mode and the two slots as one comparable value.
  *
  * `derived` only notifies when its value changes, and a pair of palettes would be a
  * fresh object on every settings update — a keystroke in the font field would look
  * like an appearance change. A key string dedupes it, so re-applying the palette
  * costs nothing until a palette really does change.
  */
-export const themeSlotsKey = derived(settings, (s) => `${s.themeDark}|${s.themeLight}`);
+export const themeSlotsKey = derived(settings, (s) => `${s.themeMode}|${s.themeDark}|${s.themeLight}`);
 
 /**
- * Resolve the profile's slots against the OS preference and apply the result.
+ * Resolve the profile's slots against its mode and apply the result.
  *
  * The entry point for anything that cannot see the settings store reactively — the OS
  * flip listener below, and the error page, which renders without the app mounted.
@@ -65,7 +68,7 @@ export const themeSlotsKey = derived(settings, (s) => `${s.themeDark}|${s.themeL
  * badge documents: only a palette change re-reads the colour.
  */
 export function applyConfiguredTheme(): Theme {
-    return applyTheme(resolveTheme(configuredSlots(), prefersDark()));
+    return applyTheme(resolveTheme(configuredSlots(), wantsDark()));
 }
 
 /**
