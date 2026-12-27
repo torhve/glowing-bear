@@ -74,6 +74,17 @@ test.describe('Features', () => {
         expect(await button.boundingBox()).toEqual(before);
     });
 
+    test('should let the links in every help panel be clicked', async ({ page }) => {
+        // On a wide window all the panels lie in one place, the closed ones too.
+        await page.setViewportSize({ width: 1366, height: 850 });
+        const panels = page.locator('details');
+        for (const panel of await panels.all()) {
+            if (await panel.getAttribute('open') === null) await panel.locator('summary').click();
+            for (const link of await panel.getByRole('link').all()) await link.click({ trial: true });
+        }
+        await expect(panels.last()).toHaveAttribute('open');
+    });
+
     test('should line up the port field with the other fields on a small phone', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         const edge = (id: string, side: 'right' | 'top') => page.getByTestId(id).evaluate((field, side) => field.getBoundingClientRect()[side], side);

@@ -691,8 +691,9 @@
       :where(.info-accordion) { display: contents; }
       :where(.info-accordion-summary) { grid-row: 1; padding-inline: 0.5rem; border-radius: 0.375rem; }
       :where(.info-accordion)::details-content { grid-area: 2 / 1 / auto / -1; contain: inline-size; border-radius: 0.5rem; }
-      /* The closed panels lie in the same cell, so only the open one is painted. */
-      :where(.info-accordion[open])::details-content { background: var(--gb-panel); }
+      /* The closed panels lie in the same cell, so only the open one is painted. It lies
+         above them, otherwise they would take the clicks on its links. */
+      :where(.info-accordion[open])::details-content { background: var(--gb-panel); z-index: 1; }
       :where(.info-accordion-content) { padding: 0.875rem; }
     }
   }
