@@ -12,12 +12,12 @@
  */
 
 import { derived } from 'svelte/store';
-import { currentBuffer, sidebarRowQualifies } from '#lib/stores/models.ts';
+import { currentBuffer, sidebarRowQualifies, sortBuffers } from '#lib/stores/models.ts';
 import { retainedSnapshot, retainedBufferData } from '#lib/stores/retainedChat.ts';
 import type { RetainedBuffer, RetainedSnapshot } from '#lib/stores/retainedChat.ts';
 import { settings } from '#lib/stores/settings.ts';
 import { connectionState } from '#lib/stores/connectionStore.ts';
-import type { BufferData, BufferPresentation } from '#lib/types.ts';
+import type { BufferData, BufferPresentation, Settings } from '#lib/types.ts';
 
 export interface ChatDisplay {
     /** The buffer to render. Null means "there is nothing to render". */
@@ -29,14 +29,16 @@ export interface ChatDisplay {
 }
 
 /**
- * Retained conversations in sidebar display order: buffer number, hidden ones
- * dropped. The row list and the chat's fallback both read this, so "the first
- * retained conversation" is the same buffer to the sidebar and to the chat.
+ * Retained conversations in sidebar display order, hidden ones dropped. The order
+ * is the live sidebar's own, so no row moves when the connection drops. The row
+ * list and the chat's fallback both read this, so "the first retained
+ * conversation" is the same buffer to the sidebar and to the chat.
  */
-function retainedInDisplayOrder(snapshot: RetainedSnapshot): RetainedBuffer[] {
-    return Array.from(snapshot.buffers.values())
+function retainedInDisplayOrder(snapshot: RetainedSnapshot, orderByServer: boolean): RetainedBuffer[] {
+    const rows = Array.from(snapshot.buffers.values())
         .filter((buffer) => !buffer.presentation.hidden)
-        .sort((a, b) => a.number - b.number);
+        .map((buffer) => ({ ...buffer.presentation, retained: buffer }));
+    return sortBuffers(rows, orderByServer).map((row) => row.retained);
 }
 
 /**
@@ -48,8 +50,11 @@ function retainedInDisplayOrder(snapshot: RetainedSnapshot): RetainedBuffer[] {
  * chat, so the display order is the last resort and a hidden buffer the very
  * last one.
  */
-function pickRetainedFallback(snapshot: RetainedSnapshot, onlyUnread: boolean): RetainedBuffer | null {
-    const ordered = retainedInDisplayOrder(snapshot);
+function pickRetainedFallback(
+    snapshot: RetainedSnapshot,
+    { onlyUnread, orderbyserver }: Settings,
+): RetainedBuffer | null {
+    const ordered = retainedInDisplayOrder(snapshot, orderbyserver);
     if (onlyUnread) {
         const listed = ordered.find((buffer) => sidebarRowQualifies(buffer.presentation, ''));
         if (listed) return listed;
@@ -84,7 +89,7 @@ export const chatDisplay = derived(
         // lost. When that one is gone, `pickRetainedFallback` decides what to show.
         const active =
             ($retained.activeKey ? $retained.buffers.get($retained.activeKey) : undefined) ??
-            pickRetainedFallback($retained, $settings.onlyUnread) ??
+            pickRetainedFallback($retained, $settings) ??
             null;
 
         return {
@@ -111,8 +116,8 @@ export const activeRowId = derived(chatDisplay, ($display): string => $display.b
  * The retained list is re-projected each time, which is cheap — it is bounded by
  * the snapshot, not by the session.
  *
- * Ordered by buffer number through `retainedInDisplayOrder`, so the retained
- * list reads like the live one instead of like capture order.
+ * Ordered through `retainedInDisplayOrder`, so the retained list reads like the
+ * live one instead of like capture order.
  *
  * The membership rule is the live sidebar's, `onlyUnread` included. The setting
  * says which rows the reader wants to see, and a lost connection does not change
@@ -127,7 +132,7 @@ export const retainedRows = derived(
     [retainedSnapshot, settings, activeRowId],
     ([$retained, $settings, $activeRowId]): BufferPresentation[] => {
         if (!$retained) return [];
-        const rows = retainedInDisplayOrder($retained).map((buffer) => retainedBufferData(buffer));
+        const rows = retainedInDisplayOrder($retained, $settings.orderbyserver).map((buffer) => retainedBufferData(buffer));
         if (!$settings.onlyUnread) return rows;
         return rows.filter((row) => sidebarRowQualifies(row, $activeRowId));
     },

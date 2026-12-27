@@ -35,6 +35,7 @@ import {
     releaseRetainedSnapshot,
     selectRetainedBuffer,
 } from '#lib/stores/retainedChat.ts';
+import { sidebarRows } from '#lib/stores/bufferProjections.ts';
 import { activeRowId, chatDisplay, retainedRows } from '#lib/stores/chatPresentation.ts';
 import { updateSettings } from '#lib/stores/settings.ts';
 import type { BufferData } from '#lib/types.ts';
@@ -46,13 +47,13 @@ const KEY_CORE = '1791000000000202';
 const KEY_PINNED = '1791000000000203';
 const KEY_IDLE = '1791000000000204';
 
-function seed(key: string, fullName: string, shortName: string, number: number, pinned = false): BufferData {
+function seed(key: string, fullName: string, shortName: string, number: number, pinned = false, server = 'gbtest'): BufferData {
     const buffer = createBuffer({
         pointers: [key],
         full_name: fullName,
         short_name: shortName,
         number,
-        local_variables: { type: 'channel', server: 'gbtest', plugin: 'irc', ...(pinned ? { pinned: 'true' } : {}) },
+        local_variables: { type: 'channel', server, plugin: 'irc', ...(pinned ? { pinned: 'true' } : {}) },
     });
     buffers.update((current) => ({ ...current, [key]: buffer }));
     return buffer;
@@ -130,7 +131,7 @@ beforeEach(() => {
     releaseRetainedSnapshot('explicit-leave');
     clearActiveConnectionProfile();
     setConnectionStatus('disconnected');
-    updateSettings({ onlyUnread: false });
+    updateSettings({ onlyUnread: false, orderbyserver: true });
 });
 
 describe('deliveryPossible: one answer to "can this reach the relay"', () => {
@@ -228,6 +229,24 @@ describe('retainedRows: the sidebar describes the retained view', () => {
         expect(get(retainedRows).map((row) => row.number)).toEqual([1, 10]);
     });
 
+    // The outage changes nothing in the list, so no row may move.
+    it.each([
+        { orderbyserver: true, order: ['#pinned', '#alpha', '#zeta'] },
+        { orderbyserver: false, order: ['#pinned', '#zeta', '#alpha'] },
+    ])('keeps the order of the live list with orderbyserver $orderbyserver', ({ orderbyserver, order }) => {
+        updateSettings({ orderbyserver });
+        setActiveConnectionProfile('relay.example', 443, undefined, true);
+        seed(KEY_IDLE, 'irc.zeta.#zeta', '#zeta', 1, false, 'zeta');
+        seed(KEY_CHANNEL, 'irc.alpha.#alpha', '#alpha', 2, false, 'alpha');
+        seed(KEY_PINNED, 'irc.zeta.#pinned', '#pinned', 3, true, 'zeta');
+        expect(get(sidebarRows).map((row) => row.shortName)).toEqual(order);
+
+        expect(captureRetainedState(1).captured).toBe(true);
+        buffers.set({});
+
+        expect(get(retainedRows).map((row) => row.shortName)).toEqual(order);
+    });
+
     it('is empty when there is nothing retained', () => {
         expect(get(retainedRows)).toEqual([]);
     });
@@ -252,13 +271,13 @@ describe('retainedRows: onlyUnread keeps applying while the view is retained', (
         captureOneFilterSession();
         updateSettings({ onlyUnread: true });
 
-        expect(get(retainedRows).map((row) => row.shortName)).toEqual(['core', '#pinned', '#unread']);
+        expect(get(retainedRows).map((row) => row.shortName)).toEqual(['#pinned', 'core', '#unread']);
     });
 
     it('shows every retained row when the setting is off', () => {
         captureOneFilterSession();
 
-        expect(get(retainedRows).map((row) => row.shortName)).toEqual(['core', '#pinned', '#idle', '#unread']);
+        expect(get(retainedRows).map((row) => row.shortName)).toEqual(['#pinned', 'core', '#idle', '#unread']);
     });
 
     it('follows the retained selection, not the live one', () => {
