@@ -82,6 +82,8 @@ export interface RetainedBuffer {
      *  buffer is what stops a replayed line rendering twice. */
     lineIdsSeen: Set<string>;
     nicklist: Record<string, NickGroup>;
+    /** Whether `nicklist` had come. Only then does an empty one mean that nobody is there. */
+    nicklistFetched: boolean;
     readBoundaryKnown: boolean;
     readBoundaryId: string | null;
     allLinesFetched: boolean;
@@ -295,6 +297,7 @@ function copyRetainedBuffer(key: string, buffer: BufferData): RetainedBuffer {
         // later insert and rebuilt when it drifts past its cap.
         lineIdsSeen: buffer.lineIdsSeen ? new Set(buffer.lineIdsSeen) : new Set<string>(),
         nicklist: copyNicklist(buffer.nicklist ?? {}),
+        nicklistFetched: buffer.nicklistFetched === true,
         readBoundaryKnown: buffer.readBoundaryKnown === true,
         readBoundaryId: buffer.readBoundaryId ?? null,
         allLinesFetched: buffer.allLinesFetched,
@@ -641,5 +644,6 @@ export function retainedBufferData(retained: RetainedBuffer): BufferData {
         readBoundaryId: retained.readBoundaryId,
         lineIdsSeen: retained.lineIdsSeen,
         nicklist: retained.nicklist,
+        nicklistFetched: retained.nicklistFetched,
     };
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
   // The name, modes and topic of the open buffer with its pin and close buttons.
+  // On a computer it is a part of the top bar, so it takes no height from the
+  // messages. A phone has no room for it there, so ChatView shows it as a row.
   import { get } from 'svelte/store';
   import { activeBufferId, buffers } from '#lib/stores/models.ts';
   import { chatDisplay } from '#lib/stores/chatPresentation.ts';
@@ -9,9 +11,7 @@
   import LeaveDialog from '#components/LeaveDialog.svelte';
   import TopicModal from '#components/TopicModal.svelte';
   import LinkifiedText from '#components/LinkifiedText.svelte';
-  import FileText from '@lucide/svelte/icons/file-text';
   import Pin from '@lucide/svelte/icons/pin';
-  import PinOff from '@lucide/svelte/icons/pin-off';
   import X from '@lucide/svelte/icons/x';
 
   // The same view the messages show, also after the connection dropped.
@@ -91,17 +91,18 @@
 </script>
 
 {#if current}
-  <div class="h-[var(--spacing-topicbar-height,32px)] bg-input-bg border-b border-border flex items-center px-3 w-full font-ui" data-testid="topic-bar-container">
+  <!-- What the topic leaves free moves the window of the desktop app. -->
+  <div class="topic-bar-container flex items-center flex-1 min-w-0 font-ui" data-testid="topic-bar-container" data-tauri-drag-region>
     <!-- Left zone: clickable to open topic modal -->
     <button
       type="button"
+      data-tauri-drag-region="false"
       data-testid="topic-bar"
       popovertarget="topic-modal"
-      class="flex items-center flex-1 min-w-0 text-left text-sm hover:bg-surface transition-colors rounded py-1 pointer-coarse:py-2.5"
+      class="flex items-center flex-1 md:flex-initial min-w-0 overflow-hidden text-left text-sm hover:bg-surface-raised transition-colors rounded-md px-1.5 -ms-1.5 py-1 pointer-coarse:py-2.5"
       title="Click to view topic"
     >
-      <FileText size={14} class="text-text-muted mr-1 flex-shrink-0" />
-      <span class="topic-channel-name text-text flex-shrink-0 whitespace-nowrap">{current.shortName}</span>
+      <span class="topic-channel-name text-text font-semibold flex-shrink-0 max-w-full truncate">{current.shortName}</span>
       {#if modesBadge}
         <span
           class="topic-modes font-mono text-[11px] text-text-secondary ml-2 flex-shrink-0 max-w-40 truncate overflow-hidden whitespace-nowrap"
@@ -109,32 +110,32 @@
           title={modesBadge}
         >{modesBadge}</span>
       {/if}
-      <span class="topic-separator text-text-muted mx-2 flex-shrink-0">-</span>
-      <span class="topic-text text-text-secondary truncate overflow-hidden min-w-0">
-        <LinkifiedText text={topicText} />
-      </span>
+      {#if topicText}
+        <span class="topic-separator w-px h-4 bg-border mx-3 flex-shrink-0" aria-hidden="true"></span>
+        <span class="topic-text text-text-secondary truncate overflow-hidden min-w-0">
+          <LinkifiedText text={topicText} />
+        </span>
+      {/if}
     </button>
 
-    <!-- Right zone: action controls (always visible) -->
-    <div class="flex items-center gap-0.5 flex-shrink-0 ml-2" data-testid="topic-controls">
+    <!-- Right zone: action controls (always visible). They keep their place, however
+         long the topic is. -->
+    <div class="flex items-center gap-0.5 flex-shrink-0 ms-auto ps-2" data-testid="topic-controls">
       <!-- Remote controls are absent, not merely disabled: a retained view has
            no transport to act on, and an inert button invites a click that
            cannot do anything. -->
       {#if isLive}
-        <!-- Pin/Unpin button -->
+        <!-- Pin button. A full pin says that the buffer is pinned, the title says what a click does. -->
         <button
           type="button"
+          data-tauri-drag-region="false"
           onclick={handleTogglePin}
-          class="text-text-muted hover:text-text p-1 pointer-coarse:p-2.5 rounded transition-colors"
+          class="hover:text-text hover:bg-surface-raised p-1 pointer-coarse:p-2.5 rounded-md transition-colors {current.pinned ? 'text-accent' : 'text-text-muted'}"
           data-testid="pin-buffer"
-          aria-label={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
-          title={current.pinned ? 'Unpin buffer' : 'Pin buffer'}
+          aria-label={current.pinned ? 'Unpin from the top of the buffer list' : 'Pin to the top of the buffer list'}
+          title={current.pinned ? 'Unpin from the top of the buffer list' : 'Pin to the top of the buffer list'}
         >
-          {#if current.pinned}
-            <PinOff size={16} />
-          {:else}
-            <Pin size={16} />
-          {/if}
+          <Pin size={16} class={current.pinned ? 'fill-current' : ''} />
         </button>
 
         <!-- Close button — only show if buffer has no activity (no unread/notification).
@@ -142,8 +143,9 @@
         {#if current.notification === 0 && current.unread === 0 && current.fullName !== CORE_BUFFER_FULL_NAME}
           <button
             type="button"
+            data-tauri-drag-region="false"
             onclick={handleCloseBuffer}
-            class="text-text-muted hover:text-danger p-1 pointer-coarse:p-2.5 rounded transition-colors"
+            class="ms-1.5 text-text-muted hover:text-danger hover:bg-surface-raised p-1 pointer-coarse:p-2.5 rounded-md transition-colors"
             data-testid="close-buffer"
             aria-label={closeLabel(current.type)}
             title={closeLabel(current.type)}

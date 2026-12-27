@@ -116,3 +116,18 @@ test('every nick left by the search contains the searched text', async () => {
         expect(nickName?.toLowerCase()).toContain(query.toLowerCase());
     }
 });
+
+test('the search field keeps its place when nobody matches', async () => {
+    await ensureNicksPresent(page);
+
+    const searchInput = page.getByTestId('nicklist-search');
+    await searchInput.fill('');
+    await expect(page.getByTestId('nick-item').first()).toBeVisible();
+    const before = await searchInput.boundingBox();
+
+    await searchInput.fill('zzz_no_match_zzz_');
+    await expect(page.getByTestId('nick-item')).toHaveCount(0);
+    expect(await searchInput.boundingBox()).toEqual(before);
+
+    await searchInput.fill('');
+});

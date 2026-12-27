@@ -44,7 +44,8 @@
   // Optional bridge for siblings that express scroll intent (the global key
   // handler and the message composer). The view publishes commands while it is
   // mounted and retracts them on unmount; the caller never touches the DOM.
-  let { onCommands = undefined }: { onCommands?: (commands: ChatScrollCommands | null) => void } = $props();
+  // On a computer the topic is in the top bar and showTopic is false.
+  let { onCommands = undefined, showTopic = true }: { onCommands?: (commands: ChatScrollCommands | null) => void; showTopic?: boolean } = $props();
   // Bubble mode: enabled when setting is on AND buffer is a private chat type.
   // Only 'private' type buffers (DCC chats and IRC PMs) get bubbles;
   // server, channel, and other system buffers always use table layout.
@@ -368,7 +369,11 @@
   });
 </script>
 <div class="chat-view-container flex-1 flex flex-col overflow-hidden">
-  <TopicBar />
+  {#if showTopic && current}
+    <div class="topic-bar-row h-[var(--spacing-topicbar-height,32px)] flex-shrink-0 bg-input-bg border-b border-border flex items-center px-3 w-full">
+      <TopicBar />
+    </div>
+  {/if}
 
   <!--
     One markup per control, wrapped per layout. The element types are not interchangeable:

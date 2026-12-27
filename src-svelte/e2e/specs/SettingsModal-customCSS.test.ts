@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { connectToWeechat, waitForAppReady } from '../helpers/connection';
 import { openSettings, closeSettings } from '../helpers/settings';
+import { switchToBuffer, waitForBuffer } from '../helpers/buffers';
 
 import { createConnectedPage } from '../fixtures/auth';
 
@@ -168,5 +169,25 @@ test('custom CSS reaches the app\'s own dialog class names', async () => {
     // red border is not something the next spec should inherit.
     await textarea.clear();
     await expect(header).toHaveCSS('border-top-width', '0px');
+    await closeSettings(page);
+});
+
+test('custom CSS wins over the spacing of both lists', async () => {
+    // These rules used to stand in the page next to the rows, after the custom CSS, so a
+    // plain class could not change them.
+    await waitForBuffer(page, '#glowing-bear', 15000);
+    await switchToBuffer(page, '#glowing-bear');
+    const channel = page.getByTestId('buffer-item').first();
+    const nick = page.getByTestId('nick-item').first();
+    await expect(nick).toHaveCSS('padding-top', '2px');
+
+    await openSettings(page);
+    const textarea = page.getByTestId('custom-css-textarea');
+    await textarea.fill('.buffer-item { padding-top: 21px; } .nick-item { padding-top: 23px; }');
+    await expect(channel).toHaveCSS('padding-top', '21px');
+    await expect(nick).toHaveCSS('padding-top', '23px');
+
+    await textarea.clear();
+    await expect(nick).toHaveCSS('padding-top', '2px');
     await closeSettings(page);
 });

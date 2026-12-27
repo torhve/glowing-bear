@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setSettings } from '../helpers/connection';
 import { openSettings, closeSettings } from '../helpers/settings';
-import { waitForBuffer, switchToBuffer } from '../helpers/buffers';
+import { waitForBuffer, switchToBuffer, bufferItemForName } from '../helpers/buffers';
 import { createConnectedPage } from '../fixtures/auth';
 import { irc } from '../helpers/irc-control';
 
@@ -37,7 +37,7 @@ test('should display nicklist when enabled in settings', async () => {
 test('should have nicklist search input', async () => {
     const searchInput = page.getByTestId('nicklist-search');
     await expect(searchInput).toBeVisible();
-    await expect(searchInput).toHaveAttribute('placeholder', 'Search nicks...');
+    await expect(searchInput).toHaveAccessibleName('Search nicks');
 });
 
 test('should filter nicks when searching', async () => {
@@ -140,6 +140,23 @@ test('should hide nicklist on buffers without nick data', async () => {
     }
 });
 
+// WeeChat's own buffer has no nicklist. A click there used to turn the list off with nothing
+// to see, and the list was then missing in the next channel.
+test('the nicklist button is off in a buffer without a nicklist', async () => {
+    await setSettings(page, { showNicklist: true });
+    const button = page.getByTestId('nicklist-button');
+    await switchToBuffer(page, 'weechat');
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute('title', 'This buffer has no nicklist');
+    // The shortcut works outside of a text field only.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Alt+n');
+
+    await switchToBuffer(page, '#glowing-bear');
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('nicklist')).toBeVisible();
+});
+
 // Live REST event handling: a part emits nicklist_nick_removing (full nick
 // object) and a join emits nicklist_nick_added (new nick id). Both were
 // silently dropped before the mapping fix — this guards the regression.
@@ -157,4 +174,20 @@ test('keeps the nicklist in sync through live part/join churn', async () => {
 
     await irc.botJoin('#glowing-bear');
     await expect(bot.first()).toBeVisible({ timeout: 15000 });
+});
+
+// The chat stays readable when the connection drops, so the button has to know the same
+// about it as before. The last test in the file, because the page stays disconnected.
+test('the nicklist button stays off when the connection drops', async () => {
+    const button = page.getByTestId('nicklist-button');
+    await switchToBuffer(page, 'weechat');
+    await expect(button).toBeDisabled();
+
+    await page.evaluate(() => (window as any).__getSession?.()?.getSocket?.()?.close(3000, 'test drop'));
+    await expect(page.getByTestId('connection-banner')).toBeVisible({ timeout: 10000 });
+    await expect(button).toBeDisabled();
+
+    await bufferItemForName(page, '#glowing-bear').first().click();
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('nicklist')).toBeVisible();
 });
