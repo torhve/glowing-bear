@@ -181,7 +181,11 @@
     {#each bufferGroups as group (group.key)}
       <div class="buffer-group">
         {#if $settings.orderbyserver}
-          <div class="buffer-group-label text-[11px] font-semibold text-text-secondary truncate">{group.label}</div>
+          {#if group.key === 'pinned'}
+            <div class="buffer-group-label text-[11px] font-semibold text-text-secondary" aria-label="Pinned" title="Pinned"><Pin size={12} aria-hidden="true" /></div>
+          {:else}
+            <div class="buffer-group-label text-[11px] font-semibold text-text-secondary truncate">{group.label}</div>
+          {/if}
         {/if}
         <div class="buffer-item-list">
           {#each group.buffers as buffer, i (buffer.id)}
@@ -213,7 +217,9 @@
                 <span class="buffer-server min-w-8 flex-1 truncate text-[11px]/4 text-text-secondary" data-testid="buffer-server">{buffer.server}</span>
               {/if}
               {#if buffer.pinned}
-                <span class="buffer-pin ms-auto flex-shrink-0 text-text-secondary" role="img" aria-label="Pinned" data-testid="buffer-pin"><Pin size={12} /></span>
+                <!-- The mark only shows on hover or focus where a pointer can do that; on a
+                     touch screen it stays, and the hover tooltip names it there too. -->
+                <span class="buffer-pin ms-auto flex-shrink-0 text-text-secondary pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100 transition-opacity" role="img" aria-label="Pinned" data-testid="buffer-pin"><Pin size={12} /></span>
               {/if}
               {#if getEffectiveUnread(buffer) > 0}
                 <Badge

@@ -155,7 +155,7 @@ test('a pinned buffer has a mark and a group of its own above the servers', asyn
     await page.getByTestId('topic-bar-container').getByTestId('pin-buffer').click();
 
     // Only the pinned buffer moves. The servers keep their order below it.
-    await expect(labels.first()).toHaveText('Pinned', { timeout: 5000 });
+    await expect(labels.first()).toHaveAttribute('aria-label', 'Pinned', { timeout: 5000 });
     expect((await labels.allTextContents()).slice(1)).toEqual(servers);
     const pinned = page.locator('.buffer-group').first().getByTestId('buffer-item');
     await expect(pinned).toHaveCount(1);

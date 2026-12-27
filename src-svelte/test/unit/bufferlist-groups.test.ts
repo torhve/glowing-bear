@@ -31,7 +31,9 @@ function channel(number: number, server: string, name: string, pinned = false): 
 /** What the list shows, one entry per group: its label and the names under it. */
 function groups(target: HTMLElement) {
     return [...target.querySelectorAll('.buffer-group')].map((group) => [
-        group.querySelector('.buffer-group-label')?.textContent ?? null,
+        // The Pinned header is a pin icon, named for screen readers instead of text.
+        group.querySelector('.buffer-group-label')?.getAttribute('aria-label')
+            ?? group.querySelector('.buffer-group-label')?.textContent ?? null,
         [...group.querySelectorAll('.buffer-name')].map((el) => el.textContent?.trim()),
     ]);
 }

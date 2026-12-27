@@ -10,4 +10,7 @@
   <div class="tooltip-row" data-tooltip-field="fullname"><span class="tooltip-label text-text-secondary">Full name:</span> {buffer.fullName || '-'}</div>
   <div class="tooltip-row" data-tooltip-field="number"><span class="tooltip-label text-text-secondary">Number:</span> {buffer.number}</div>
   <div class="tooltip-row" data-tooltip-field="type"><span class="tooltip-label text-text-secondary">Type:</span> {buffer.type}</div>
+  {#if buffer.pinned}
+    <div class="tooltip-row" data-tooltip-field="pinned"><span class="tooltip-label text-text-secondary">Pinned:</span> yes</div>
+  {/if}
 </div>
