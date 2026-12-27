@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { waitForBuffer, switchToBuffer } from '../helpers/buffers';
+import { openSpecChatChannel } from '../helpers/spec-chat-channel';
 import { createConnectedPage } from '../fixtures/auth';
 
 let page: import('@playwright/test').Page;
@@ -44,44 +45,29 @@ test('close button hidden when buffer has notifications', async () => {
     await expect(closeBtn).toBeVisible({ timeout: 5000 });
 });
 
-test('clicking close in topic bar removes buffer and switches away', async () => {
-    await waitForBuffer(page, '#glowing-bear', 10000);
-    await switchToBuffer(page, '#glowing-bear');
-    await expect(page.getByTestId('topic-bar')).toBeVisible({ timeout: 5000 });
+test('leaving a channel asks first, then removes it and opens another buffer', async () => {
+    const channel = await openSpecChatChannel(page, 'close');
+    const rows = page.getByTestId('buffer-item');
+    const row = rows.filter({ hasText: channel.slice(1) });
+    const closeBtn = page.getByTestId('topic-bar-container').getByTestId('close-buffer');
+    const dialog = page.getByTestId('leave-dialog');
 
-    const beforeItems = page.getByTestId('buffer-item');
-    const beforeCount = await beforeItems.count();
-    expect(beforeCount).toBeGreaterThan(2);
+    await switchToBuffer(page, channel);
+    await expect(page.getByTestId('topic-bar')).toContainText(channel);
 
-    // Find a non-active buffer to close — switch to it first so its close button appears
-    const nonActiveBuffers = page.locator('[data-testid="buffer-item"]').filter({
-        hasNotText: 'glowing-bear'
-    });
+    await closeBtn.click();
+    await expect(dialog).toContainText(`Leave ${channel}?`);
+    await expect(page.getByTestId('leave-dialog-stay')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(row, 'Stay keeps the channel').toHaveCount(1);
 
-    const nonActiveCount = await nonActiveBuffers.count();
-    if (nonActiveCount > 0) {
-        const targetName = await nonActiveBuffers.first().textContent();
-        expect(targetName, 'found a non-active buffer').not.toBe(null);
+    await closeBtn.click();
+    await page.getByTestId('leave-dialog-leave').click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toHaveCount(0, { timeout: 15000 });
 
-        // Switch to that buffer so close button is available in topic bar
-        await switchToBuffer(page, targetName!.trim());
-
-        // Verify close button is visible for this buffer (assuming no activity)
-        const closeBtn = page.getByTestId('topic-bar-container').getByTestId('close-buffer');
-        const closeVisible = await closeBtn.isVisible().catch(() => false);
-
-        if (closeVisible) {
-            // Click the close button in the topic bar
-            await closeBtn.click();
-
-            // Wait for buffer to be removed from list
-            await expect(async () => {
-                const n = await page.getByTestId('buffer-item').count();
-                expect(n).toBeLessThanOrEqual(beforeCount);
-            }).toPass({ timeout: 5000 });
-
-            // After closing active buffer, app should have switched to another buffer
-            await expect(page.getByTestId('topic-bar')).toBeVisible({ timeout: 5000 });
-        }
-    }
+    await expect(rows.first(), 'the other buffers stay in the list').toBeVisible();
+    await expect(page.getByTestId('topic-bar')).toBeVisible();
+    await expect(page.getByTestId('topic-bar')).not.toContainText(channel);
 });

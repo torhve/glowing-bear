@@ -132,9 +132,15 @@ test('should close buffer search with Escape key', async () => {
 });
 
 test('should show close button in topic bar for active buffer', async () => {
-    const closeButtons = page.getByTestId('close-buffer');
-    const count = await closeButtons.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await switchToBuffer(page, '#glowing-bear');
+    await expect(page.getByTestId('close-buffer')).toBeVisible();
+});
+
+test('should offer no close button on the main buffer of WeeChat', async () => {
+    // WeeChat refuses to close it, so the button would do nothing.
+    await switchToBuffer(page, 'weechat');
+    await expect(page.getByTestId('pin-buffer')).toBeVisible();
+    await expect(page.getByTestId('close-buffer')).toHaveCount(0);
 });
 
 test('should display buffer short names in the list', async () => {
