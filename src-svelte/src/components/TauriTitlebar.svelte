@@ -41,7 +41,13 @@
   {#if macosTauri && !fullscreen}
     <!-- It stays at the top when the page scrolls, so nothing gets under the buttons. -->
     <div class="tauri-titlebar h-10 flex-shrink-0">
-      <div class="fixed inset-x-0 top-0 z-10 h-10 bg-bg" data-tauri-drag-region></div>
+      <div class="window-buttons-bar fixed inset-x-0 top-0 z-10 h-10 bg-bg" data-tauri-drag-region></div>
     </div>
   {/if}
 {/if}
+
+<style>
+  /* A field reached with the keyboard ends up below the bar, not under it. The value is
+     the height of the bar and the margin that the page has around the form. */
+  :global(html:has(.window-buttons-bar)) { scroll-padding-top: 4rem; }
+</style>

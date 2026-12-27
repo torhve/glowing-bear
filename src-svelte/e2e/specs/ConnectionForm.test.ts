@@ -174,3 +174,33 @@ test.describe('Features', () => {
         await expect(savePasswordCheck).toBeChecked();
     });
 });
+
+test.describe('In the macOS app', () => {
+    test.use({
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
+        viewport: { width: 800, height: 580 },
+    });
+
+    test('should not leave a field under the window buttons when the keyboard goes back to it', async ({ page }) => {
+        setupEffectOrphanFilter(page);
+        await page.addInitScript(() => {
+            Object.assign(window, {
+                __TAURI_INTERNALS__: {
+                    invoke: (command: string) => Promise.resolve(command === 'plugin:window|is_fullscreen' ? false : 1),
+                    transformCallback: () => 1,
+                    metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+                },
+            });
+        });
+        await page.goto('http://localhost:8001/');
+        await waitForAppReady(page);
+
+        await page.getByTestId('password-input').focus();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await page.keyboard.press('Shift+Tab');
+        await expect(page.getByTestId('port-input')).toBeFocused();
+
+        const edge = (selector: string, side: 'top' | 'bottom') => page.locator(selector).evaluate((el, side) => el.getBoundingClientRect()[side], side);
+        expect(await edge('#port', 'top')).toBeGreaterThanOrEqual(await edge('.tauri-titlebar [data-tauri-drag-region]', 'bottom'));
+    });
+});
