@@ -209,7 +209,7 @@ as unread because the baseline already accounts for them.
 
 ## Tauri Desktop
 
-Wrapped in Tauri 2.x for desktop distribution. Custom titlebar via `TauriTitlebar.svelte`. Window API access via `$lib/tauriWindow`. Tauri config in `src-tauri/tauri.conf.json`.
+Wrapped in Tauri 2.x for desktop distribution. `TauriTitlebar.svelte` draws the titlebar on Windows and keeps the place for the native window buttons on macOS. Window API access via `$lib/tauriWindow`. Tauri config in `src-tauri/tauri.conf.json`.
 
 
 ## Testing Framework

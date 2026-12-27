@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isMacOSTauri, isWindowsTauri, minimizeWindow, toggleMaximizeWindow, closeWindow } from '#lib/tauriWindow.ts';
+  import { isMacOSTauri, isWindowsTauri, minimizeWindow, toggleMaximizeWindow, closeWindow, watchFullscreen } from '#lib/tauriWindow.ts';
   import Minimize2 from '@lucide/svelte/icons/minimize-2';
   import Maximize2 from '@lucide/svelte/icons/maximize-2';
   import X from '@lucide/svelte/icons/x';
@@ -8,23 +8,21 @@
 
   let windowsTauri = $derived(isWindowsTauri());
   let macosTauri = $derived(isMacOSTauri());
+
+  // macOS hides its window buttons in full screen, so their place is not needed there.
+  let fullscreen = $state(false);
+  $effect(() => {
+    if (!macosTauri) return;
+    const stop = watchFullscreen((value) => { fullscreen = value; });
+    return () => { void stop.then((off) => off()); };
+  });
 </script>
 
-<!-- The three macOS buttons are the same three in both layouts; only the wrapper
-     around them differs. Each colour is written once here rather than twice, which
-     is the point: the pair for each light is a fill and its own border tint, and
-     editing one half alone is how they drift apart. -->
-{#snippet trafficLights()}
-  <button data-tauri-drag-region="false" onclick={() => closeWindow()} class="w-3 h-3 rounded-full bg-[#ff5f57] border border-[#e54b3f]/30 cursor-pointer" title="Close" data-testid="traffic-light-close"></button>
-  <button data-tauri-drag-region="false" onclick={() => minimizeWindow()} class="w-3 h-3 rounded-full bg-[#febc26] border border-[#dfca1d]/30 cursor-default" title="Minimize" data-testid="traffic-light-minimize"></button>
-  <button data-tauri-drag-region="false" onclick={() => toggleMaximizeWindow()} class="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]/30 cursor-default" title="Full Screen" data-testid="traffic-light-maximize"></button>
-{/snippet}
-
+<!-- macOS draws its own window buttons over the top left corner of the page. Both layouts
+     only keep the place free for them, tauri.conf.json says where they are. -->
 {#if variant === 'inline'}
-  {#if macosTauri}
-    <div class="flex items-center gap-1 mr-1">
-      {@render trafficLights()}
-    </div>
+  {#if macosTauri && !fullscreen}
+    <div class="window-buttons-place w-16.5 flex-shrink-0"></div>
   {/if}
 {:else}
   {#if windowsTauri}
@@ -40,11 +38,16 @@
       </div>
     </div>
   {/if}
-  {#if macosTauri}
-    <div class="tauri-titlebar h-8 bg-surface-raised border-b border-border flex items-center px-4 flex-shrink-0" data-tauri-drag-region>
-      <div class="flex items-center gap-1.5">
-        {@render trafficLights()}
-      </div>
+  {#if macosTauri && !fullscreen}
+    <!-- It stays at the top when the page scrolls, so nothing gets under the buttons. -->
+    <div class="tauri-titlebar h-10 flex-shrink-0">
+      <div class="window-buttons-bar fixed inset-x-0 top-0 z-10 h-10 bg-bg" data-tauri-drag-region></div>
     </div>
   {/if}
 {/if}
+
+<style>
+  /* A field reached with the keyboard ends up below the bar, not under it. The value is
+     the height of the bar and the margin that the page has around the form. */
+  :global(html:has(.window-buttons-bar)) { scroll-padding-top: 4rem; }
+</style>

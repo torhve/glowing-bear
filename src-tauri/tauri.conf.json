@@ -14,12 +14,17 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "center": true,
         "fullscreen": false,
-        "height": 600,
+        "height": 900,
+        "hiddenTitle": true,
+        "preventOverflow": true,
         "resizable": true,
         "title": "Glowing Bear",
+        "titleBarStyle": "Overlay",
+        "trafficLightPosition": { "x": 12, "y": 22 },
         "transparent": true,
-        "width": 800
+        "width": 1280
       }
     ],
     "security": {
@@ -46,6 +51,9 @@
     "macOS": {
       "entitlements": null,
       "exceptionDomain": "",
+      "files": {
+        "Resources/Credits.rtf": "Credits.rtf"
+      },
       "frameworks": [],
       "providerShortName": null,
       "signingIdentity": null
