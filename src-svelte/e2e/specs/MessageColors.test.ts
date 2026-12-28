@@ -188,7 +188,9 @@ test.describe('nick and topic colors', () => {
 
         const body = page.locator('.topic-modal-body');
         await expect(body).toBeVisible({ timeout: 5000 });
-        await expect(body.locator('span.cwf-lightred')).toContainText(`${tag} topic`);
+        const colored = body.locator('span.cwf-lightred');
+        await expect(colored).toContainText(`${tag} topic`);
+        expect(await painted(colored, 'color')).not.toBe(await painted(colored.locator('..'), 'color'));
 
         await page.getByTestId('topic-modal-close').click();
     });
