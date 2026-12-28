@@ -294,7 +294,8 @@ export class ApiOrchestrator {
             // Events already flow from step 3; the hotlist baseline then
             // becomes authoritative while the sync phase is still open.
             const settled = await session.batch([
-                { method: 'GET', path: '/api/buffers?lines=0' },
+                // Without `colors` the topics come with ANSI codes, which the app cannot read.
+                { method: 'GET', path: '/api/buffers?lines=0&colors=weechat' },
                 { method: 'POST', path: '/api/sync', body: { sync: true, nicks: true, input: true, colors: 'weechat' } },
                 { method: 'GET', path: '/api/hotlist' },
             ], this.opts.requestTimeoutMs);

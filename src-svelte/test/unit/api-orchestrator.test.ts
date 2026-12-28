@@ -224,7 +224,7 @@ describe('ApiOrchestrator bootstrap', () => {
         // Batch order is buffers → sync → hotlist.
         const batch = await waitForBatch(sock) as Array<{ request: string }>;
         expect(batch.map((f) => f.request)).toEqual([
-            'GET /api/buffers?lines=0',
+            'GET /api/buffers?lines=0&colors=weechat',
             'POST /api/sync',
             'GET /api/hotlist',
         ]);
