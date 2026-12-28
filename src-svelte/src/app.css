@@ -584,6 +584,9 @@
   /* The nick of a mention. The yellow of the dark themes cannot be read here. */
   --gb-highlight-text: #9a4a00;
 
+  /* The box of code. The white one of the dark themes cannot be seen here. */
+  --gb-inline-code-bg: rgba(0, 0, 0, 0.1);
+
   .cef-0 { color: #000000; }
   .cef-1 { color: #7f0000; }
   .cef-2 { color: #009300; }

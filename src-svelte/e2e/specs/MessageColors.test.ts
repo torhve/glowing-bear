@@ -141,6 +141,25 @@ test.describe('message colors and attributes', () => {
     });
 });
 
+// The colors of the page are the ones of the theme, so each test looks at both color modes.
+test.describe('message colors in a light and in a dark theme', () => {
+    test.afterEach(async () => {
+        await page.emulateMedia({ colorScheme: 'dark' });
+    });
+
+    test('code has a box that is darker than a light page and lighter than a dark one', async () => {
+        const tag = `code-${Date.now()}`;
+        await irc.sendMessage('#glowing-bear', `${tag} run \`ls\` now`);
+
+        const code = rowWith(tag).locator('code');
+        await expect(code).toHaveText('ls', { timeout: 10000 });
+        await page.emulateMedia({ colorScheme: 'light' });
+        await expect(code).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.1)');
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(code).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.1)');
+    });
+});
+
 test.describe('the legacy relay path', () => {
     let legacyPage: import('@playwright/test').Page;
 
