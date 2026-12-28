@@ -194,4 +194,20 @@ test.describe('nick and topic colors', () => {
 
         await page.getByTestId('topic-modal-close').click();
     });
+
+    test('a colored topic from before the connection shows its colors, not the codes', async ({ browser }) => {
+        const tag = `topic-connect-${Date.now()}`;
+        // Two red separators, so the topic has the same colored part twice.
+        await irc.setTopic('#glowing-bear', `${tag} \x0304|\x03 rules \x0304|\x03 be nice`);
+        await expect(page.locator('.topic-text')).toHaveText(`${tag} | rules | be nice`, { timeout: 10000 });
+
+        const fresh = await createConnectedPage(browser);
+        await waitForBuffer(fresh, '#glowing-bear', 15000);
+        await switchToBuffer(fresh, '#glowing-bear');
+        await expect(fresh.locator('.topic-text')).toHaveText(`${tag} | rules | be nice`);
+
+        await fresh.getByTestId('topic-bar').click();
+        await expect(fresh.locator('.topic-modal-body span.cwf-lightred')).toHaveText(['|', '|']);
+        await fresh.close();
+    });
 });
