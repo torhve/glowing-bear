@@ -39,6 +39,21 @@ function painted(locator: import('@playwright/test').Locator, property: string):
     return locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
 }
 
+/** The contrast between the text of an element and its background as WCAG counts it, from 1 to 21. */
+function contrast(locator: import('@playwright/test').Locator): Promise<number> {
+    return locator.evaluate((el) => {
+        const { color, backgroundColor } = getComputedStyle(el);
+        const [low, high] = [color, backgroundColor].map((value) => {
+            const [r, g, b] = value.match(/[\d.]+/g)!.map((channel) => {
+                const c = Number(channel) / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+        }).sort((a, b) => a - b);
+        return high! / low!;
+    });
+}
+
 test.describe('message colors and attributes', () => {
     test('an IRC foreground color renders as a WeeChat palette color class', async () => {
         const tag = `color-fg-${Date.now()}`;
@@ -157,6 +172,36 @@ test.describe('message colors in a light and in a dark theme', () => {
         await expect(code).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.1)');
         await page.emulateMedia({ colorScheme: 'dark' });
         await expect(code).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.1)');
+    });
+
+    test('text can be read on a dark and on a light terminal color', async () => {
+        const tag = `contrast-${Date.now()}`;
+        // The IRC colors are 99 for default text, 0 for white, 15 for gray, 16 for a dark red
+        // and 54 for yellow.
+        await irc.sendColored('#glowing-bear', `${tag} default on red`, '99', '16');
+        await irc.sendColored('#glowing-bear', `${tag} white on red`, '0', '16');
+        await irc.sendColored('#glowing-bear', `${tag} default on yellow`, '99', '54');
+        await irc.sendColored('#glowing-bear', `${tag} white on yellow`, '0', '54');
+        await irc.sendColored('#glowing-bear', `${tag} gray on yellow`, '15', '54');
+        // This teal is number 6, the dark theme paints it in a light shade. This olive is number
+        // 64, the darkest color that counts as light.
+        await irc.sendMessage('#glowing-bear', `\x04ffffff,008080${tag} white on teal`);
+        await irc.sendMessage('#glowing-bear', `\x04ffffff,5f8700${tag} white on olive`);
+
+        const names = ['default on red', 'white on red', 'default on yellow', 'white on yellow'];
+        // In the light theme gray text is faint on the page too, and the last two are middle colors.
+        const namesOf = { light: names, dark: [...names, 'gray on yellow', 'white on teal', 'white on olive'] };
+        for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+            for (const name of namesOf[colorScheme]) {
+                const text = rowWith(`${tag} ${name}`).locator('.token-group');
+                await expect(text).toBeVisible({ timeout: 10000 });
+                // Text without a painted background would be compared with black.
+                await expect(text).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+                expect(await contrast(text), `${name} in a ${colorScheme} theme`).toBeGreaterThan(4.5);
+            }
+        }
     });
 });
 

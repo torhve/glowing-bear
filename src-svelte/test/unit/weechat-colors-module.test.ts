@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 // weechat-colors.ts with no dependency on the legacy protocol module.
 import { rawText2Rich, richText2Str, convertIrcCodes, toPlainText } from '#lib/weechat-colors.ts';
 import { parseWeechatNickColor } from '#lib/weechat-colors.ts';
+import { parseRichText } from '#lib/stores/models.ts';
 
 describe('weechat-colors (standalone formatting module)', () => {
     it('parses plain text and serializes it back to rich format', () => {
@@ -49,6 +50,24 @@ describe('weechat-colors (standalone formatting module)', () => {
         it('never leaves control bytes in the output', () => {
             const out = toPlainText('\x19F10\x1a\x02\x1b\x01\x03stray\x1c');
             expect(out).not.toMatch(/[\x01-\x1f]/);
+        });
+    });
+
+    describe('text on a terminal color', () => {
+        const classesOf = (text: string) => parseRichText(text)[0]!.classes;
+
+        it('says whether the color is dark or light', () => {
+            expect(classesOf('\x19B@00238dark gray')).toEqual(expect.arrayContaining(['cwf-default', 'ceb-238', 'on-dark']));
+            expect(classesOf('\x19B@00226yellow')).toEqual(expect.arrayContaining(['cwf-default', 'ceb-226', 'on-light']));
+        });
+
+        it.each([
+            ['text without a background', 'plain'],
+            ['a palette color, which has a shade for each theme', '\x19B05green'],
+            ['a number that is no terminal color', '\x19B@00300text'],
+        ])('leaves out %s', (_, text) => {
+            expect(classesOf(text)).not.toContain('on-dark');
+            expect(classesOf(text)).not.toContain('on-light');
         });
     });
 

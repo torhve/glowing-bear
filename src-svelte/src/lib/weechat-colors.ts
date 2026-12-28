@@ -197,6 +197,23 @@ const TERM256_RGB: readonly number[] = [
 ];
 
 /**
+ * Whether a terminal color is dark or light, null for a number that is no terminal color.
+ * Most of them look the same in every theme, so app.css has to fit the text on them.
+ * The dark themes have lighter shades of 2 and 6, app.css counts them as light there.
+ */
+export function terminalColorTone(name: string): 'dark' | 'light' | null {
+    const rgb = TERM256_RGB[Number(name)];
+    if (rgb === undefined) {
+        return null;
+    }
+    // Relative luminance, 0 is black and 1 is white. With this limit the changed text reads
+    // better than before on every color in every theme.
+    const linear = (channel: number) => (channel / 255) ** 2.2;
+    const luminance = 0.2126 * linear(rgb >> 16) + 0.7152 * linear((rgb >> 8) & 0xff) + 0.0722 * linear(rgb & 0xff);
+    return luminance < 0.2 ? 'dark' : 'light';
+}
+
+/**
  * Nearest terminal color for an RGB value, matching gui_color_convert_rgb_to_term
  * (gui-color.c:563-597): squared RGB distance over the 256-entry table, first
  * exact match wins.
