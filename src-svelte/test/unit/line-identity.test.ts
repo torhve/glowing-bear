@@ -24,6 +24,7 @@ import {
     createBuffer,
     createBufferLine,
     getReadBoundaryIndex,
+    injectDateChangeMessageIfNeeded,
 } from '#lib/stores/models.ts';
 import { createApiStoreReducers, flushApiLineBatch, storeKeyForBufferId } from '#lib/api/api-store-reducers.ts';
 import { fetchHistory } from '#lib/api/api-features.ts';
@@ -46,6 +47,18 @@ function apiLine(id: number, message = `msg ${id}`) {
     return fixtureLine(id, {
         epochMs: 1, prefix: 'bob', message, tags: ['irc_privmsg'],
     });
+}
+
+/** A live line at a chosen local instant, so day changes can be arranged. */
+function apiLineAt(id: number, epochMs: number, message = `msg ${id}`) {
+    return fixtureLine(id, {
+        epochMs, prefix: 'bob', message, tags: ['irc_privmsg'],
+    });
+}
+
+/** Held-row order: a numeric line id, or `sep` for a date separator. */
+function heldOrder(key: string): (string | undefined)[] {
+    return get(buffers)[key]!.lines.map((l) => (l.isDateSeparator ? 'sep' : l.lineId));
 }
 
 function fakeSession(body: unknown[]): ApiSession {
@@ -144,6 +157,104 @@ describe('a line built by one site is found by the other', () => {
 
         expect(get(buffers)[key]!.lines.map((l) => l.text), 'the fetched row sits in print order').toEqual([
             'before', 'between', 'after',
+        ]);
+    });
+});
+
+describe('history merge across a date separator', () => {
+    // Local instants either side of midnight, so the live path injects a
+    // separator between them whatever timezone the test runs in.
+    const beforeMidnight = new Date(2026, 9, 3, 23, 8).getTime();
+    const afterMidnight = new Date(2026, 9, 4, 0, 21).getTime();
+
+    it('keeps a fetched newer window after a held separator and its following line', async () => {
+        const reducers = createApiStoreReducers();
+        const key = storeKeyForBufferId(API_BUFFER_ID);
+        reducers.lineAdded(API_BUFFER_ID, apiLineAt(10, beforeMidnight, '23:08'));
+        reducers.lineAdded(API_BUFFER_ID, apiLineAt(11, afterMidnight, '00:21'));
+        flushApiLineBatch();
+        expect(heldOrder(key), 'the live path holds the separator between the two days').toEqual([
+            'weechat:10', 'sep', 'weechat:11',
+        ]);
+
+        await fetchHistory(fakeSession([wireLine(12, '08:27'), wireLine(13, '10:44')]), {
+            bufferId: API_BUFFER_ID, count: 2,
+        });
+
+        expect(heldOrder(key), 'the fetched window lands after the separator, not before it').toEqual([
+            'weechat:10', 'sep', 'weechat:11', 'weechat:12', 'weechat:13',
+        ]);
+    });
+
+    it('still puts a fetched line older than the separator\'s following line before the separator', async () => {
+        const reducers = createApiStoreReducers();
+        const key = storeKeyForBufferId(API_BUFFER_ID);
+        reducers.lineAdded(API_BUFFER_ID, apiLineAt(10, beforeMidnight, '23:08'));
+        reducers.lineAdded(API_BUFFER_ID, apiLineAt(12, afterMidnight, '00:21'));
+        flushApiLineBatch();
+        expect(heldOrder(key), 'the live path holds the separator between the two days').toEqual([
+            'weechat:10', 'sep', 'weechat:12',
+        ]);
+
+        await fetchHistory(fakeSession([wireLine(11, '00:15')]), { bufferId: API_BUFFER_ID, count: 1 });
+
+        expect(heldOrder(key), 'a line below the following line\'s id stays ahead of the separator').toEqual([
+            'weechat:10', 'weechat:11', 'sep', 'weechat:12',
+        ]);
+    });
+
+    it('keeps current behaviour for a held separator with no following numeric-id line', async () => {
+        const reducers = createApiStoreReducers();
+        const key = storeKeyForBufferId(API_BUFFER_ID);
+        reducers.lineAdded(API_BUFFER_ID, apiLineAt(10, beforeMidnight, '23:08'));
+        flushApiLineBatch();
+        // The same injection the live append path makes, left with no following line.
+        // No production path leaves a separator at the tail today — injection
+        // and the triggering line land atomically — so this pins the
+        // defensive null-threshold branch, not a reachable state.
+        injectDateChangeMessageIfNeeded(get(buffers)[key]!, false, beforeMidnight, afterMidnight);
+        expect(heldOrder(key), 'the separator sits at the tail with nothing after it').toEqual([
+            'weechat:10', 'sep',
+        ]);
+
+        await fetchHistory(fakeSession([wireLine(12, '08:27'), wireLine(13, '10:44')]), {
+            bufferId: API_BUFFER_ID, count: 2,
+        });
+
+        expect(heldOrder(key), 'with no following id to bound it, the fetch still lands before the separator').toEqual([
+            'weechat:10', 'weechat:12', 'weechat:13', 'sep',
+        ]);
+    });
+
+    it('bounds a numeric held line by its own id, not by the next line\'s', async () => {
+        const reducers = createApiStoreReducers();
+        const key = storeKeyForBufferId(API_BUFFER_ID);
+        reducers.lineAdded(API_BUFFER_ID, apiLine(10, 'before'));
+        reducers.lineAdded(API_BUFFER_ID, apiLine(20, 'after'));
+        flushApiLineBatch();
+
+        await fetchHistory(fakeSession([wireLine(12, 'between'), wireLine(13, 'between too')]), {
+            bufferId: API_BUFFER_ID, count: 2,
+        });
+
+        expect(heldOrder(key), 'fetched lines land before the first held line with a larger id').toEqual([
+            'weechat:10', 'weechat:12', 'weechat:13', 'weechat:20',
+        ]);
+    });
+
+    it('prepends a fetched window older than everything held, unchanged', async () => {
+        const reducers = createApiStoreReducers();
+        const key = storeKeyForBufferId(API_BUFFER_ID);
+        reducers.lineAdded(API_BUFFER_ID, apiLine(10, 'before'));
+        reducers.lineAdded(API_BUFFER_ID, apiLine(12, 'after'));
+        flushApiLineBatch();
+
+        await fetchHistory(fakeSession([wireLine(5, 'older'), wireLine(6, 'older still')]), {
+            bufferId: API_BUFFER_ID, count: 2,
+        });
+
+        expect(heldOrder(key), 'the ordinary prepend case is unchanged').toEqual([
+            'weechat:5', 'weechat:6', 'weechat:10', 'weechat:12',
         ]);
     });
 });

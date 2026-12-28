@@ -165,6 +165,16 @@ function serverLineId(line: BufferLine): number | null {
  * Held lines are never moved. A fetched line is inserted before the first held
  * line with a larger id, and leftovers land at the tail, so the ordinary case —
  * history older than everything held — produces the same array as a prepend.
+ *
+ * A held line with no numeric id (a date separator) is bounded by the next
+ * held line that has one: ids are monotonic in print order, so that id is
+ * the separator's insertion threshold. Without it every remaining fetched
+ * line landed before the separator and displaced its following line to the
+ * tail. A null-id held line with no following numeric id keeps the old
+ * behaviour and never stops the merge. The threshold is id-only: a fetched
+ * line whose id falls between the separator's bounding held ids but which
+ * was printed on the far side of midnight still lands before the separator,
+ * because ids alone do not say which side of the boundary it fell on.
  */
 export function insertHistoryLines(buffer: BufferData, fresh: BufferLine[]): void {
     const firstFetched = serverLineId(fresh[0]!);
@@ -194,10 +204,22 @@ export function insertHistoryLines(buffer: BufferData, fresh: BufferLine[]): voi
     if (!novel.length) return;
     fresh = novel;
 
+    // Insertion threshold per held line: its own numeric id, or — for a
+    // null-id line such as a date separator — the next held line's numeric
+    // id, or null when no numeric id follows (never stops the merge).
+    const heldThresholds: (number | null)[] = new Array(buffer.lines.length).fill(null);
+    let nextNumericId: number | null = null;
+    for (let idx = buffer.lines.length - 1; idx >= 0; idx--) {
+        const id = serverLineId(buffer.lines[idx]!);
+        if (id !== null) nextNumericId = id;
+        heldThresholds[idx] = nextNumericId;
+    }
+
     const merged: BufferLine[] = [];
     let i = 0;
-    for (const held of buffer.lines) {
-        const heldId = serverLineId(held);
+    for (let idx = 0; idx < buffer.lines.length; idx++) {
+        const held = buffer.lines[idx]!;
+        const heldId = heldThresholds[idx] ?? null;
         while (i < fresh.length) {
             const fetchedId = serverLineId(fresh[i]!);
             if (fetchedId === null || (heldId !== null && fetchedId >= heldId)) break;
