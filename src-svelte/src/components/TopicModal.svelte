@@ -36,7 +36,7 @@
     <div class="topic-modal-body px-6 py-4 max-h-96 overflow-y-auto">
       {#if topic.length > 0}
         <div class="text-sm leading-relaxed text-text">
-          {#each topic as part (part.text)}
+          {#each topic as part, i (i)}
             {#if part.text}
               <span class="{part.classes?.join(' ')} {part.fgColor.name !== '0' && part.fgColor.name !== undefined ? 'text-inherit' : ''}">
                 <LinkifiedText text={part.text || ''} />
