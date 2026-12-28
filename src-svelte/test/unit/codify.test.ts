@@ -57,6 +57,18 @@ describe('codifyText', () => {
         expect(codifyText('some ``fancy quotes\'\'')).toEqual([{ type: 'text', value: 'some ``fancy quotes\'\'' }]);
     });
 
+    it('should not codify the quotes of GnuTLS in a certificate', () => {
+        const text = "- subject `CN=irc.example.org', issuer `CN=Example CA', activated `2026-12-02', expires `2027-03-02'";
+        expect(codifyText(text)).toEqual([{ type: 'text', value: text }]);
+    });
+
+    it('should codify code next to such a quote', () => {
+        expect(codifyText("undefined reference to `main', see `man ld`")).toEqual([
+            { type: 'text', value: "undefined reference to `main', see " },
+            { type: 'code', value: 'man ld', delimiter: '`' },
+        ]);
+    });
+
     it('should not codify stuff in the middle of a word or URL path', () => {
         expect(codifyText('https://foo.bar/`wat`')).toEqual([{ type: 'text', value: 'https://foo.bar/`wat`' }]);
         expect(codifyText('Weird`ness`')).toEqual([{ type: 'text', value: 'Weird`ness`' }]);
