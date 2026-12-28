@@ -37,9 +37,8 @@
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
         <a href={token.value} target="_blank" rel="noopener noreferrer" class="irc-link">{token.value}</a>
       {:else if token.type === 'code'}
-        <span class="hidden-bracket">{token.delimiter}</span>
-        <code class="irc-code">{token.value}</code>
-        <span class="hidden-bracket">{token.delimiter}</span>
+        <!-- Keep it on one line, a space between the tags would show up next to the code. -->
+        <span class="hidden-bracket">{token.delimiter}</span><code class="irc-code">{token.value}</code><span class="hidden-bracket">{token.delimiter}</span>
       {:else}
         {token.value}
       {/if}

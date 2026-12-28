@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { mount, unmount, type Component } from 'svelte';
+import BufferLineRow from '#components/BufferLineRow.svelte';
+import LinkifiedText from '#components/LinkifiedText.svelte';
+import TokenGroupRenderer from '#components/TokenGroupRenderer.svelte';
 import { codifyText, tokenizeAndCodify, tokenizeLinks } from '#lib/linkTokens.ts';
+import { createBufferLine } from '#lib/stores/models.ts';
 
 describe('codifyText', () => {
     it('should not modify plain text without backticks', () => {
@@ -186,5 +191,46 @@ describe('tokenizeAndCodify', () => {
         const result = tokenizeAndCodify('Use `javascript:void(0)` safely');
         expect(result).toHaveLength(3);
         expect(result[1]).toEqual({ type: 'code', value: 'javascript:void(0)', delimiter: '`' });
+    });
+});
+
+// A space between the tags in the template would show up next to the code, as in "foo ,".
+describe('code on the page', () => {
+    /** All text a component puts on the page, the part of it that is not hidden, and the code alone. */
+    function render<Props extends Record<string, unknown>>(component: Component<Props>, props: Props) {
+        const target = document.createElement('div');
+        const mounted = mount(component, { target, props });
+        const text = target.textContent;
+        const code = [...target.querySelectorAll('code')].map((el) => el.textContent);
+        target.querySelectorAll('.hidden-bracket').forEach((el) => el.remove());
+        const shown = target.textContent;
+        void unmount(mounted);
+        return { text, shown, code };
+    }
+
+    it('adds no space around code in a chat line', () => {
+        const parts = ['use `foo`, then ', '`bar`', '. ```baz```'];
+        const groups = parts.map((part) => ({ classes: '', tokens: tokenizeAndCodify(part) }));
+        expect(render(TokenGroupRenderer, { groups })).toEqual({
+            text: parts.join(''), shown: 'use foo, then bar. baz', code: ['foo', 'bar', 'baz'],
+        });
+    });
+
+    it('shows text with a background color as WeeChat does, with the backticks', () => {
+        const row = (text: string, bubbleMode = false) => {
+            const message = createBufferLine({ buffer: '0x1', date: 0, message: text, tags_array: [], displayed: 1, highlight: 0 });
+            return render(BufferLineRow, { message, index: 0, messages: [message], noembed: true, bubbleMode });
+        };
+        const inBox = { shown: expect.stringContaining('foo bar'), code: ['foo'] };
+        expect(row('`foo` bar')).toMatchObject(inBox);
+        expect(row('\x19F05`foo`\x1c bar')).toMatchObject(inBox);
+        expect(row('\x19B@00238`foo`\x1c bar')).toMatchObject({ shown: expect.stringContaining('`foo` bar'), code: [] });
+        // Bubbles do not show the color, so the box marks the code there.
+        expect(row('\x19B@00238`foo`\x1c bar', true)).toMatchObject(inBox);
+    });
+
+    it('adds no space around code in a topic', () => {
+        const text = 'use `foo`, then `bar`.';
+        expect(render(LinkifiedText, { text })).toEqual({ text, shown: 'use foo, then bar.', code: ['foo', 'bar'] });
     });
 });
