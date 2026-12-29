@@ -575,6 +575,11 @@
   .ceb-13 { background-color: #ff00ff; }
   .ceb-14 { background-color: #00ffff; }
   .ceb-15 { background-color: #ffffff; }
+
+  /* Default, white and gray text cannot be read on a light terminal color in these themes,
+     so it is black there. The color of the page would be too light in some of them. The
+     shades of 2 and 6 above are light too. Bubbles do not show such a color. */
+  :is(.cwf-default, .cwf-white, .cwf-gray, .cef-7, .cef-15):is(.on-light, .ceb-2, .ceb-6):not(.bubble *) { color: #000000; }
 }
 
 /* WeeChat protocol color rules — base 16 palette for light themes */
@@ -583,6 +588,9 @@
 
   /* The nick of a mention. The yellow of the dark themes cannot be read here. */
   --gb-highlight-text: #9a4a00;
+
+  /* The box of code. The white one of the dark themes cannot be seen here. */
+  --gb-inline-code-bg: rgba(0, 0, 0, 0.1);
 
   .cef-0 { color: #000000; }
   .cef-1 { color: #7f0000; }
@@ -616,6 +624,10 @@
   .ceb-13 { background-color: #ff00ff; }
   .ceb-14 { background-color: #00ffff; }
   .ceb-15 { background-color: #ffffff; }
+
+  /* Default and white text are dark in these themes, so they have to be light on a dark
+     terminal color. Bubbles do not show such a color. */
+  :is(.cwf-default, .cwf-white, .cef-7, .cef-15).on-dark:not(.bubble *) { color: var(--gb-bg); }
 }
 
 

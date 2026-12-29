@@ -184,7 +184,7 @@ const TERM256_RGB: readonly number[] = [
     0xafd7d7, 0xafd7ff, 0xafff00, 0xafff5f, 0xafff87, 0xafffaf, 0xafffd7, 0xafffff,
     0xd70000, 0xd7005f, 0xd70087, 0xd700af, 0xd700d7, 0xd700ff, 0xd75f00, 0xd75f5f,
     0xd75f87, 0xd75faf, 0xd75fd7, 0xd75fff, 0xd78700, 0xd7875f, 0xd78787, 0xd787af,
-    0xd787d7, 0xd787ff, 0xd7af00, 0xd7af5f, 0xd7afaf, 0xd7afd7, 0xd7afff, 0xd7d700,
+    0xd787d7, 0xd787ff, 0xd7af00, 0xd7af5f, 0xd7af87, 0xd7afaf, 0xd7afd7, 0xd7afff, 0xd7d700,
     0xd7d75f, 0xd7d787, 0xd7d7af, 0xd7d7d7, 0xd7d7ff, 0xd7ff00, 0xd7ff5f, 0xd7ff87,
     0xd7ffaf, 0xd7ffd7, 0xd7ffff, 0xff0000, 0xff005f, 0xff0087, 0xff00af, 0xff00d7,
     0xff00ff, 0xff5f00, 0xff5f5f, 0xff5f87, 0xff5faf, 0xff5fd7, 0xff5fff, 0xff8700,
@@ -195,6 +195,23 @@ const TERM256_RGB: readonly number[] = [
     0x585858, 0x626262, 0x6c6c6c, 0x767676, 0x808080, 0x8a8a8a, 0x949494, 0x9e9e9e,
     0xa8a8a8, 0xb2b2b2, 0xbcbcbc, 0xc6c6c6, 0xd0d0d0, 0xdadada, 0xe4e4e4, 0xeeeeee,
 ];
+
+/**
+ * Whether a terminal color is dark or light, null for a number that is no terminal color.
+ * Most of them look the same in every theme, so app.css has to fit the text on them.
+ * The dark themes have lighter shades of 2 and 6, app.css counts them as light there.
+ */
+export function terminalColorTone(name: string): 'dark' | 'light' | null {
+    const rgb = TERM256_RGB[Number(name)];
+    if (rgb === undefined) {
+        return null;
+    }
+    // Relative luminance, 0 is black and 1 is white. With this limit the changed text reads
+    // better than before on every color in every theme.
+    const linear = (channel: number) => (channel / 255) ** 2.2;
+    const luminance = 0.2126 * linear(rgb >> 16) + 0.7152 * linear((rgb >> 8) & 0xff) + 0.0722 * linear(rgb & 0xff);
+    return luminance < 0.2 ? 'dark' : 'light';
+}
 
 /**
  * Nearest terminal color for an RGB value, matching gui_color_convert_rgb_to_term

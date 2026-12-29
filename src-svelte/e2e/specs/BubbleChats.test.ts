@@ -115,6 +115,27 @@ test.describe('bubble chats', () => {
         await disableBubbleMode();
     });
 
+    test('a background color changes nothing in a bubble, the text included', async () => {
+        await enableBubbleMode();
+        await waitForBuffer(page, 'gbbot2', 20000);
+        await switchToBuffer(page, 'gbbot2', { timeout: 20000 });
+
+        const tag = 'bubble-color-' + Date.now();
+        // IRC color 99 is the default one and 54 is yellow.
+        await botPm(`${tag}\x0399,54yellow\x03`);
+
+        const parts = page.locator('.bubble-other-bg').filter({ hasText: tag }).locator('.token-group');
+        await expect(parts).toHaveText([tag, 'yellow'], { timeout: 10000 });
+        await expect(parts.nth(1)).toHaveClass(/\bceb-226\b/);
+        const styles = await parts.evaluateAll((els) => els.map((el) => {
+            const { color, backgroundColor } = getComputedStyle(el);
+            return { color, backgroundColor };
+        }));
+        expect(styles[1]).toEqual(styles[0]);
+
+        await disableBubbleMode();
+    });
+
     test('self messages render as right-aligned bubbles', async () => {
         await enableBubbleMode();
         await waitForBuffer(page, 'gbbot2', 20000);

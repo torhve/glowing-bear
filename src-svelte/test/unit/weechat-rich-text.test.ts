@@ -360,6 +360,20 @@ describe('Protocol rawText2Rich conversion', () => {
                 expect(convertIrcCodes('\x04ff0000hex')).toBe('\x19F@|00009hex');
             });
 
+            it('knows every terminal color by its hex color', () => {
+                // From number 16 up they are a cube of 6 x 6 x 6 colors and 24 grays.
+                const levels = [0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff];
+                const cube = levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => (r << 16) | (g << 8) | b)));
+                const grays = Array.from({ length: 24 }, (_, i) => (8 + 10 * i) * 0x010101);
+                const found = [...cube, ...grays].map((rgb) => {
+                    const control = convertIrcCodes(`\x04${rgb.toString(16).padStart(6, '0')}`);
+                    return Number(control.slice('\x19F@|'.length));
+                });
+                // A few of them are among the first sixteen too, and the first match wins.
+                expect(found.filter((number, i) => number !== 16 + i && number >= 16)).toEqual([]);
+                expect(found[180 - 16]).toBe(180);
+            });
+
             it('converts \x04 hex colors with a background into one combined control', () => {
                 expect(convertIrcCodes('\x04000000,fffffftext')).toBe('\x19*@|00000~@00015text');
             });

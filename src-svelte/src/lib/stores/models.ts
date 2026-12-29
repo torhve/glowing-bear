@@ -15,7 +15,7 @@ import type {
     PendingQuery,
     RichTextPart,
 } from "#lib/types.ts";
-import { rawText2Rich, parseWeechatNickColor } from "#lib/weechat-colors.ts";
+import { rawText2Rich, parseWeechatNickColor, terminalColorTone } from "#lib/weechat-colors.ts";
 import { DEBUG_BUFFERS } from "#lib/debug.ts";
 import { PENDING_NOTIFICATION_BUFFER_KEY, readString, remove } from "#lib/storage.ts";
 
@@ -41,6 +41,10 @@ function buildClasses(part: {
               : "ceb-";
     classes.push(prefixFg + part.fgColor.name);
     classes.push(prefixBg + part.bgColor.name);
+    const tone = part.bgColor.type === "ext" ? terminalColorTone(part.bgColor.name) : null;
+    if (tone) {
+        classes.push("on-" + tone);
+    }
     if (part.attrs.name) {
         classes.push("coa-" + part.attrs.name);
     }
