@@ -104,12 +104,15 @@ export function tokenizeLinks(text: string): LinkToken[] {
  *
  * Only matches single or triple backticks (not double). Requires a space or
  * start-of-string before the opening backticks to avoid codifying weird`stuff`.
+ *
+ * A single backtick after a space does not close code. GnuTLS writes quotes `like
+ * this', and there it opens the next one.
  */
 export function codifyText(text: string): (LinkToken | CodeSegment)[] {
     if (text == null) return [];
 
     const segments: (LinkToken | CodeSegment)[] = [];
-    const re = /(^|\s)(```|`)([^`].*?)\2/gs;
+    const re = /(^|\s)(```|`(?=[^`]*[^`\s]`))([^`].*?)\2/gs;
     let lastIndex = 0;
     let match;
 

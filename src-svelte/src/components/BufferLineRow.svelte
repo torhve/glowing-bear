@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { BufferLine, EmbedCallbackContext, PluginMetadata } from '#lib/types.ts';
-  import { tokenizeAndCodify, type TokenGroup } from '#lib/linkTokens.ts';
+  import type { BufferLine, EmbedCallbackContext, PluginMetadata, RichTextPart } from '#lib/types.ts';
+  import { tokenizeAndCodify, tokenizeLinks, type Token, type TokenGroup } from '#lib/linkTokens.ts';
   import TokenGroupRenderer from '#components/TokenGroupRenderer.svelte';
   import PluginEmbed from '#components/PluginEmbed.svelte';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -156,6 +156,13 @@
     return false;
   }
 
+  // Text with a background color looks the same as in WeeChat, with its backticks. The box
+  // of code would change the color. Bubbles do not show these colors, so code has a box there.
+  function tokenizePart({ text, bgColor }: RichTextPart): Token[] {
+    const hasColor = bgColor.type !== 'option' && bgColor.name !== 'default';
+    return hasColor && !bubbleMode ? tokenizeLinks(text) : tokenizeAndCodify(text);
+  }
+
   // Build token groups from message content for rendering.
   function getMessageTokenGroups(): TokenGroup[] {
     if (!message.content || message.content.length === 0) {
@@ -164,7 +171,7 @@
     }
     return message.content.map(part => ({
       classes: (part.classes || []).join(' '),
-      tokens: tokenizeAndCodify(part.text || '')
+      tokens: tokenizePart(part)
     })).filter(group => group.tokens.length > 0);
   }
 
